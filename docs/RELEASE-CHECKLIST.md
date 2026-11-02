@@ -25,9 +25,10 @@ Use a fresh tab (or clear site data) so the landing shows. Rows marked
 | Language | Language screen lists languages; choosing one changes the text; the choice is remembered next visit. | | | | | |
 | Scanning | Camera starts, permission prompt works, pointing at each painting finds it within a few seconds. | | | | | |
 | Video | The painting's video plays over it, with sound, and stops when the target is lost. | | | | | |
-| Floor AR / Scene Viewer | Gyro devices: View in AR opens the floor scene, and "Open in Google AR" (`#nativeArBtn`) appears on Android only. Without a gyro or WebXR, the Scene Viewer link opens and returns to the guide. | | | | n/a | |
+| Floor AR / Google AR | View in AR opens the floor scene. On Android phones where the browser has no AR (the floor hint drifts with the gyro), "View in your space with Google AR" appears under the hint; it opens Google's AR viewer with the figure and Back returns to the guide. It never appears on iPhone or where browser AR works. | | | | n/a | |
 | Placing | Tap Place puts the figure on the floor at life size; drag, twist and pinch work; Real size resets. | | | | | |
 | Shadow | A soft shadow sits under the figure on the floor and follows it. | | | | | |
+| Light and contact shadow | Browser-AR phones: walk the figure from a bright window to a dim corner; it brightens and dims with the room, its shadow leans away from the light, and a darker soft patch shows right where the feet meet the floor. Close and reopen AR: lighting looks as before. | | | | n/a | |
 | Photo and share | Take photo: figure, logo strip along the bottom, no black frame. Share sheet opens; the image saves. | | | | | |
 | Approval on the wall | A photo submitted for the gallery shows as pending, and appears in the Visitor gallery only after staff approve it in the Studio. | | | | | |
 | Close button | In floor AR: X closes the camera. While "Starting camera": X is visible, tappable and works. With the details sheet open: first tap closes the sheet, second closes the camera. | | | | | |
@@ -36,7 +37,8 @@ Use a fresh tab (or clear site data) so the landing shows. Rows marked
 
 ## Release steps
 
-1. Tests: `cd tests/e2e && npm install && npm test` must pass fully.
+1. Tests: `cd tests/e2e && npm install && npm test` and `npm run test:cloud`
+   (Firebase emulators, needs Java 21) must both pass fully.
 2. Bump the service worker cache version (`SHELL_VERSION` in
    `sw.js`) so installed phones fetch the new files. Check `git diff` shows it.
 3. Commit, push and deploy the site (and the Studio, if it changed).
