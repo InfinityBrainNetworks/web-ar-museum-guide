@@ -2441,6 +2441,9 @@
     hide(el.langScreen);
     show(el.loadingScreen);
     el.loadingText.textContent = 'Starting camera…';
+    // The close button is there from the first moment, not only once the
+    // camera is up: a visitor who changes their mind must not be stuck.
+    applyModeUI();
 
     primeVideo();
     // Must ride this same click: iOS only grants motion access from a gesture,
@@ -3971,6 +3974,13 @@
     var scene = el.scene;
 
     scene.addEventListener('arReady', function () {
+      // Closed while the camera was still starting: let it go again.
+      if (!S.started) {
+        var sys = scene.systems['mindar-image-system'];
+        try { if (sys) sys.stop(); } catch (e) { /* already stopped */ }
+        log.info('camera came up after the visitor closed it; stopped again');
+        return;
+      }
       S.arReady = true;
       hide(el.loadingScreen);
       // MindAR also fires this when it is restarted to hand the camera back to

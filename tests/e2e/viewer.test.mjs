@@ -346,10 +346,7 @@ test('the landing is skipped with ?source=bundle', async () => {
   await page.close();
 });
 
-// KNOWN APP BUG (todo so the suite stays green): startAR() shows "Starting
-// camera..." but never un-hides #exitAR; applyModeUI only does that when the
-// mode changes, so the button is display:none for the whole start-up.
-test('in the camera the close button is on top while the loading screen is up', { todo: 'startAR() leaves #exitAR hidden during "Starting camera"' }, async () => {
+test('in the camera the close button is on top while the loading screen is up', async () => {
   const page = await viewer();
   await page.evaluate(() => { window.ARViewer.startAR(); });
   await until(page, () => !document.getElementById('loadingScreen').classList.contains('hidden'), { what: 'Starting camera' });
