@@ -213,7 +213,7 @@
     var missing = [];
     ['scene', 'floorScene', 'reticle', 'modelSlot', 'floorShadow',
      'arVideo', 'loadingScreen',
-     'loadingText', 'scanScreen', 'floorScreen', 'floorText', 'statusChip', 'statusText',
+     'loadingText', 'scanScreen', 'floorScreen', 'floorText', 'nativeArBtn', 'statusChip', 'statusText',
      'actionBar', 'arBtn', 'detailsBtn', 'placeBtn', 'placeBtnLabel', 'moveBtn',
      'removeBtn', 'backBtn', 'langScreen', 'langList', 'langGo', 'exitAR',
      // The browse half's root. It is a sibling of #overlay, not a child - see
@@ -831,6 +831,7 @@
       log.ok('floor scene: ' + engine.name + ' engine running, 1 unit = ' +
              (1 / engine.unitsPerMetre).toFixed(4) + 'm');
       el.floorText.textContent = engine.hint;
+      offerNativeAr(engine);
     }).catch(function (err) {
       log.error('floor scene: ' + engine.name + ' engine failed to start: ' +
                 (err && err.message ? err.message : err));
@@ -848,6 +849,43 @@
                 (err && err.message ? err.message : ''), true);
       leaveFloorScene();
     });
+  }
+
+  /**
+   * Phones without WebXR in the browser (or whose ARCore session failed) get
+   * the gyro engine, which drifts. On Android, Google's own Scene Viewer
+   * places the same model with real plane tracking, light and shadow — so it
+   * is offered as a way out.
+   */
+  function offerNativeAr(engine) {
+    var ex = EX();
+    var src = ex && ex.model && ex.model.src;
+    var android = /Android/i.test(navigator.userAgent);
+    var offer = engine.name !== 'webxr' && android && !!src;
+    if (!el.nativeArBtn) return;
+    toggle(el.nativeArBtn, offer);
+    if (!offer) return;
+    var file = new URL(src, location.href).href;
+    var title = ex.name || 'Exhibit';
+    el.nativeArBtn.href = 'intent://arvr.google.com/scene-viewer/1.0?file=' +
+      encodeURIComponent(file) + '&mode=ar_preferred&resizable=false&title=' +
+      encodeURIComponent(title) +
+      '#Intent;scheme=https;package=com.google.android.googlequicksearchbox;' +
+      'action=android.intent.action.VIEW;S.browser_fallback_url=' +
+      encodeURIComponent(location.href) + ';end;';
+    log.info('floor scene: offering Google Scene Viewer for ' + shortSrc(src));
+  }
+
+  /** End every camera track a <video> still holds. */
+  function releaseCameras() {
+    var videos = document.querySelectorAll('video');
+    for (var i = 0; i < videos.length; i++) {
+      var stream = videos[i].srcObject;
+      if (stream && stream.getTracks) {
+        stream.getTracks().forEach(function (t) { try { t.stop(); } catch (e) { /* gone */ } });
+        videos[i].srcObject = null;
+      }
+    }
   }
 
   // ---------------------------------------------------- scene 2/3 -> scene 1
@@ -1012,6 +1050,9 @@
           try { system.stop(); log.info('floor scene: MindAR stopped, camera released'); }
           catch (e) { log.warn('floor scene: MindAR stop() threw: ' + e); }
         }
+        // Newer phones with several rear cameras refuse ARCore while any
+        // track is still live, so every camera stream is ended here too.
+        releaseCameras();
 
         // Before enterAR, so the very first XR frame already has metres.
         setCameraClip(XR_NEAR, XR_FAR, 'WebXR works in metres');
@@ -1020,8 +1061,8 @@
         if (enterHandler) el.scene.removeEventListener('enter-vr', enterHandler);
         return new Promise(function (resolve, reject) {
           var failed = startTimer = setTimeout(function () {
-            reject(new Error('the immersive-ar session did not start within 12s'));
-          }, 12000);
+            reject(new Error('the immersive-ar session did not start within 8s'));
+          }, 8000);
 
           enterHandler = function () {
             clearTimeout(failed);
@@ -1051,12 +1092,17 @@
           };
           el.scene.addEventListener('enter-vr', enterHandler, { once: true });
 
-          try {
-            el.scene.enterAR();
-          } catch (e) {
-            clearTimeout(failed);
-            reject(e);
-          }
+          // A breath for the camera driver to let go; well inside the tap's
+          // user-activation window, which enterAR still needs.
+          setTimeout(function () {
+            if (cancelled) return;
+            try {
+              el.scene.enterAR();
+            } catch (e) {
+              clearTimeout(failed);
+              reject(e);
+            }
+          }, 350);
         });
       },
 

@@ -1,0 +1,88 @@
+/*
+ * The landing page: the guide's front door. Gallery wall text rather than an
+ * app screen - a serif headline, numbered doors, gold hairlines.
+ */
+.landing {
+  position: fixed;
+  inset: 0;
+  z-index: 900;                 /* over the guide, under the splash */
+  display: flex;
+  flex-direction: column;
+  gap: 28px;
+  padding: calc(24px + var(--safe-t, 0px)) 24px calc(20px + var(--safe-b, 0px));
+  overflow-y: auto;
+  background:
+    radial-gradient(120% 70% at 85% 0%, rgba(224, 103, 58, 0.18), transparent 60%),
+    radial-gradient(90% 60% at 0% 100%, rgba(201, 162, 39, 0.10), transparent 60%),
+    var(--c-bg);
+  color: var(--c-text);
+  font-family: var(--font-sans);
+  transition: opacity var(--d-slow) var(--ease-museum), transform var(--d-slow) var(--ease-museum);
+}
+.landing.ld-leaving { opacity: 0; transform: scale(1.03); pointer-events: none; }
+
+.ld-grain {
+  position: fixed; inset: 0; pointer-events: none; opacity: 0.06;
+  background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='160' height='160'%3E%3Cfilter id='n'%3E%3CfeTurbulence baseFrequency='.9' numOctaves='2'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23n)'/%3E%3C/svg%3E");
+}
+
+.ld-top { display: flex; align-items: center; gap: 12px; }
+.ld-mark { width: 40px; height: 40px; object-fit: contain; }
+.ld-eyebrow {
+  font-size: 11px; letter-spacing: 0.28em; text-transform: uppercase;
+  color: var(--c-text-2);
+  padding-left: 12px; border-left: 1px solid var(--c-hairline);
+}
+
+.ld-hero { margin-top: auto; max-width: 560px; }
+.ld-no {
+  margin: 0 0 14px; font-size: 12px; letter-spacing: 0.2em; text-transform: uppercase;
+  color: var(--c-gold);
+}
+.ld-title {
+  margin: 0; font-family: var(--font-serif); font-weight: 400;
+  font-size: clamp(34px, 9vw, 60px); line-height: 1.05; letter-spacing: -0.01em;
+}
+.ld-title em { font-style: italic; color: var(--c-terracotta-lt); }
+.ld-sub { margin: 16px 0 0; color: var(--c-text-2); font-size: 15px; line-height: 1.55; max-width: 42ch; }
+
+.ld-doors { display: grid; gap: 10px; max-width: 560px; }
+.ld-door {
+  position: relative;
+  display: grid; grid-template-columns: 40px 1fr auto; align-items: center; gap: 14px;
+  padding: 16px 18px;
+  border: 1px solid var(--c-hairline);
+  color: var(--c-text); text-decoration: none;
+  clip-path: polygon(0 0, calc(100% - 12px) 0, 100% 12px, 100% 100%, 0 100%);
+  background: linear-gradient(90deg, rgba(201, 162, 39, 0.12), transparent) no-repeat;
+  background-size: 0% 100%;
+  transition: background-size var(--d-base) var(--ease-museum), border-color var(--d-fast);
+}
+.ld-door:hover, .ld-door:focus-visible { background-size: 100% 100%; border-color: var(--c-gold); outline: none; }
+.ld-door:active { box-shadow: inset 0 0 0 1px var(--c-gold); }
+.ld-door-primary { background-color: var(--c-terracotta); border-color: var(--c-terracotta); }
+.ld-door-primary:hover, .ld-door-primary:focus-visible { border-color: var(--c-terracotta-lt); }
+.ld-door-no { font-family: var(--font-serif); font-size: 22px; color: var(--c-gold); text-align: center; }
+.ld-door-primary .ld-door-no { color: #fff; opacity: 0.85; }
+.ld-door-text b {
+  display: block; font-size: 14px; letter-spacing: 0.14em; text-transform: uppercase; font-weight: 700;
+}
+.ld-door-text small { display: block; margin-top: 3px; font-size: 13px; color: var(--c-text-2); }
+.ld-door-primary .ld-door-text small { color: rgba(255, 255, 255, 0.82); }
+.ld-arrow { font-size: 20px; transition: transform var(--d-base) var(--ease-museum); }
+.ld-door:hover .ld-arrow, .ld-door:focus-visible .ld-arrow { transform: translateX(5px); }
+
+.ld-foot {
+  display: flex; align-items: center; gap: 16px; flex-wrap: wrap;
+  padding-top: 16px; border-top: 1px solid var(--c-hairline-soft);
+}
+.ld-foot img { height: 28px; width: auto; opacity: 0.8; filter: grayscale(0.2); }
+.ld-staff {
+  margin-left: auto; color: var(--c-text-3); font-size: 13px; font-family: var(--font-serif);
+  text-decoration: underline; text-underline-offset: 3px;
+}
+.ld-staff:hover { color: var(--c-text); }
+
+@media (prefers-reduced-motion: reduce) {
+  .landing, .ld-door, .ld-arrow { transition: none; }
+}

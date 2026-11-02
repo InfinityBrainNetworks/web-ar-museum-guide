@@ -16,6 +16,7 @@
 <link rel="stylesheet" href="./css/splash.css">
 <link rel="stylesheet" href="./css/style.css">
 <link rel="stylesheet" href="./css/shell.css">
+<link rel="stylesheet" href="./css/landing.css">
 
 <!-- Logger first: it patches console + error handlers before any other script runs,
      so failures inside A-Frame / MindAR are captured too. -->
@@ -52,6 +53,52 @@
      slides away once js/app.js has the gallery ready. The look is in
      css/splash.css. Its words are in all three languages at once rather than
      translated, because nobody has picked a language yet. -->
+<!-- 0. Landing: the front door. A plain visit starts here; a QR code or
+        any link carrying a query or a hash goes straight to the guide. -->
+<main id="landing" class="landing" aria-label="Welcome">
+  <div class="ld-grain" aria-hidden="true"></div>
+  <header class="ld-top">
+    <img class="ld-mark" src="./assets/logos/ibn.png" alt="IBN">
+    <span class="ld-eyebrow">AR Museum Guide</span>
+  </header>
+  <section class="ld-hero">
+    <p class="ld-no">No. 01 &mdash; Welcome</p>
+    <h1 class="ld-title">Every painting<br>has a story.<br><em>Point, and it answers.</em></h1>
+    <p class="ld-sub">Aim your phone at an artwork to hear it in your own language, then bring its figures into the room with you.</p>
+  </section>
+  <nav class="ld-doors">
+    <a id="ldTour" class="ld-door ld-door-primary" href="#tour">
+      <span class="ld-door-no">I</span>
+      <span class="ld-door-text"><b>Begin the tour</b><small>Scan the artworks around you</small></span>
+      <span class="ld-arrow" aria-hidden="true">&rarr;</span>
+    </a>
+    <a class="ld-door" href="./photobooth/">
+      <span class="ld-door-no">II</span>
+      <span class="ld-door-text"><b>Visitor gallery</b><small>Photos taken with the figures</small></span>
+      <span class="ld-arrow" aria-hidden="true">&rarr;</span>
+    </a>
+  </nav>
+  <footer class="ld-foot">
+    <img src="./assets/logos/national-museum-colombo.png" alt="National Museum Colombo">
+    <img src="./assets/logos/sliit-creative-computing.png" alt="SLIIT Creative Computing">
+    <a class="ld-staff" href="./studio/">Staff sign-in</a>
+  </footer>
+</main>
+<script>
+  (function () {
+    var l = document.getElementById('landing');
+    var skip = location.search || location.hash;
+    try { skip = skip || sessionStorage.getItem('ibn-entered'); } catch (e) {}
+    if (skip) { l.parentNode.removeChild(l); return; }
+    document.getElementById('ldTour').addEventListener('click', function (e) {
+      e.preventDefault();
+      try { sessionStorage.setItem('ibn-entered', '1'); } catch (err) {}
+      l.classList.add('ld-leaving');
+      setTimeout(function () { if (l.parentNode) l.parentNode.removeChild(l); }, 650);
+    });
+  })();
+</script>
+
 <div id="splash" aria-hidden="true">
   <div class="sp-lamp"></div>
   <div class="sp-chip">
@@ -229,6 +276,7 @@
 <!-- 4. Scene 2 hint: looking for the floor -->
 <section id="floorScreen" class="overlay overlay-bottom hidden">
   <p class="scan-text" id="floorText" data-i18n="floor.point">Point your phone down at the floor and move it slowly</p>
+  <a id="nativeArBtn" class="native-ar hidden" href="#">View in your space with Google AR</a>
 </section>
 
 <!-- 5. Logo strip. Decoration only - the same row is drawn into every
