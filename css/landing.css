@@ -53,14 +53,16 @@
   padding: 16px 18px;
   border: 1px solid var(--c-hairline);
   color: var(--c-text); text-decoration: none;
-  clip-path: polygon(0 0, calc(100% - 12px) 0, 100% 12px, 100% 100%, 0 100%);
   background: linear-gradient(90deg, rgba(201, 162, 39, 0.12), transparent) no-repeat;
   background-size: 0% 100%;
   transition: background-size var(--d-base) var(--ease-museum), border-color var(--d-fast);
 }
 .ld-door:hover, .ld-door:focus-visible { background-size: 100% 100%; border-color: var(--c-gold); outline: none; }
 .ld-door:active { box-shadow: inset 0 0 0 1px var(--c-gold); }
-.ld-door-primary { background-color: var(--c-terracotta); border-color: var(--c-terracotta); }
+.ld-door-primary {
+  background-color: var(--c-terracotta); border-color: var(--c-terracotta);
+  clip-path: polygon(0 0, calc(100% - 12px) 0, 100% 12px, 100% 100%, 0 100%);
+}
 .ld-door-primary:hover, .ld-door-primary:focus-visible { border-color: var(--c-terracotta-lt); }
 .ld-door-no { font-family: var(--font-serif); font-size: 22px; color: var(--c-gold); text-align: center; }
 .ld-door-primary .ld-door-no { color: #fff; opacity: 0.85; }
@@ -76,7 +78,10 @@
   display: flex; align-items: center; gap: 16px; flex-wrap: wrap;
   padding-top: 16px; border-top: 1px solid var(--c-hairline-soft);
 }
-.ld-foot img { height: 28px; width: auto; opacity: 0.8; filter: grayscale(0.2); }
+.ld-foot img {
+  height: 36px; width: auto; padding: 5px 8px; box-sizing: content-box;
+  background: #f5ede5; border-radius: 2px;    /* the partners' marks are drawn for paper */
+}
 .ld-staff {
   margin-left: auto; color: var(--c-text-3); font-size: 13px; font-family: var(--font-serif);
   text-decoration: underline; text-underline-offset: 3px;
