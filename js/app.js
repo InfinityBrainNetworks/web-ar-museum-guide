@@ -708,7 +708,7 @@
     var browsing = m === MODE.BOOT && !S.started;
     toggle(el.langScreen, browsing && S.langOpen);
     toggle(el.shell, browsing && !S.langOpen);
-    toggle(el.exitAR, !browsing && !S.detailsOpen);
+    toggle(el.exitAR, !browsing);
     // The debug button keeps the top-right corner over the camera and gives it
     // up to the shell's own controls while browsing. See .log-toggle.browsing.
     if (el.logToggle) el.logToggle.classList.toggle('browsing', browsing);
@@ -851,7 +851,8 @@
   }
 
   // ---------------------------------------------------- scene 2/3 -> scene 1
-  function leaveFloorScene() {
+  /** resume: false when the whole camera is closing, so the painting's tracker is not restarted underneath the menu. */
+  function leaveFloorScene(resume) {
     if (S.mode !== MODE.FLOOR && S.mode !== MODE.PLACED) return;
 
     removeModel();
@@ -865,6 +866,7 @@
     engine.stop();
 
     setMode(MODE.SCAN);
+    if (resume === false) return;
     setStatus(ARI18n.t('status.searching'), 'warn');
 
     engine.resumeScanning();
@@ -993,6 +995,8 @@
     var source = null;
     var session = null;
     var enterHandler = null;
+    var startTimer = null;
+    var cancelled = false;
 
     return {
       name: 'webxr',
@@ -1012,14 +1016,22 @@
         // Before enterAR, so the very first XR frame already has metres.
         setCameraClip(XR_NEAR, XR_FAR, 'WebXR works in metres');
 
+        cancelled = false;
+        if (enterHandler) el.scene.removeEventListener('enter-vr', enterHandler);
         return new Promise(function (resolve, reject) {
-          var failed = setTimeout(function () {
+          var failed = startTimer = setTimeout(function () {
             reject(new Error('the immersive-ar session did not start within 12s'));
           }, 12000);
 
           enterHandler = function () {
             clearTimeout(failed);
             session = el.scene.renderer.xr.getSession();
+            // Closed while the session was still opening: shut it straight away.
+            if (cancelled) {
+              try { el.scene.exitVR(); } catch (e) { /* already gone */ }
+              reject(new Error('closed while the immersive-ar session was starting'));
+              return;
+            }
             if (!session) { reject(new Error('no XRSession after enter-vr')); return; }
 
             // Again now the session exists: three.js only pushes a render state
@@ -1077,7 +1089,8 @@
 
       stop: function () {
         if (source) { try { source.cancel(); } catch (e) { /* already gone */ } source = null; }
-        if (enterHandler) el.scene.removeEventListener('enter-vr', enterHandler);
+        cancelled = true;
+        clearTimeout(startTimer);
         try { if (el.scene.is('vr-mode') || el.scene.is('ar-mode')) el.scene.exitVR(); }
         catch (e) { log.warn('floor scene: exitVR threw: ' + e); }
       },
@@ -2333,7 +2346,7 @@
     if (!S.started) return;
 
     openDetails(false);
-    leaveFloorScene();          // no-op unless the floor scene is open
+    leaveFloorScene(false);     // no-op unless the floor scene is open
     stopNarration();
     if (el.arVideo) { try { el.arVideo.pause(); } catch (e) {} }
 
@@ -3806,11 +3819,16 @@
     ARI18n.onChange(refreshChrome);
 
     on(el.langGo, 'click', function () { openLanguagePicker(false); });
-    // Through history when the camera has an entry there, so the next Back
-    // press is not spent on a camera that is already closed.
+    // Close first, then tidy history, so a lost or late popstate can never
+    // leave the camera open; its history entry still goes, so the next Back
+    // press is not spent on a closed camera. Repeat taps are ignored while history catches up.
+    var closingAt = 0;
     on(el.exitAR, 'click', function () {
-      if (window.ARShell && window.ARShell.leaveAr && window.ARShell.leaveAr()) return;
+      if (S.detailsOpen) { openDetails(false); return; }
+      if (Date.now() - closingAt < 800) return;
+      closingAt = Date.now();
       exitAR();
+      if (window.ARShell && window.ARShell.leaveAr) window.ARShell.leaveAr();
     });
 
     el.errorRetry.addEventListener('click', function () {
