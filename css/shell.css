@@ -161,29 +161,29 @@
 .exhibit-card {
   appearance: none;
   -webkit-appearance: none;
-  display: flex;
-  flex-direction: column;
-  gap: 0;
-  padding: 8px;
-  border: 1px solid var(--c-hairline-soft);
-  border-radius: 14px;
-  background: var(--c-surface);
+  position: relative;
+  display: block;
+  padding: 6px;
+  border: 1px solid var(--c-gold);
+  border-radius: 0;
+  background: #0b0908;
+  box-shadow: 0 10px 24px rgba(0, 0, 0, 0.4), inset 0 0 0 1px var(--c-hairline-soft);
   color: inherit;
   font: inherit;
   text-align: left;
   cursor: pointer;
   transition: transform var(--d-base) var(--ease-museum),
-              border-color var(--d-base) var(--ease-soft);
+              box-shadow var(--d-base) var(--ease-soft);
 }
 .exhibit-card:active { transform: scale(0.975); }
-.exhibit-card:hover { border-color: var(--c-hairline); }
+.exhibit-card:hover { box-shadow: 0 14px 30px rgba(0, 0, 0, 0.5), inset 0 0 0 1px var(--c-gold); }
+.exhibit-card:focus-visible { outline: 2px solid var(--c-amber); outline-offset: 3px; }
 
 .exhibit-thumb {
   position: relative;
-  border-radius: 9px;
   overflow: hidden;
   background: var(--c-elevated);
-  aspect-ratio: 1 / 1;
+  aspect-ratio: 4 / 5;
 }
 .exhibit-thumb img {
   display: block;
@@ -223,25 +223,23 @@
 .exhibit-badge svg { width: 14px; height: 14px; }
 
 .exhibit-card h3 {
-  margin: 9px 2px 0;
+  position: absolute;
+  left: 14px;
+  right: 14px;
+  bottom: 14px;
+  margin: 0;
+  padding: 0 9px;
+  border: 1px solid var(--c-gold);
+  background: rgba(20, 17, 16, 0.9);
+  color: var(--c-text);
   font-family: var(--font-serif);
-  font-size: 15px;
-  line-height: 1.28;
+  font-size: 13px;
+  line-height: 1.7;
   font-weight: 600;
-  /* Two lines, then ellipsis. A Sinhala title runs 20-40% longer than its
-     English original, so the clamp is what keeps the grid on a grid. */
+  letter-spacing: 0.04em;
+  text-shadow: 0 -1px 0 rgba(0, 0, 0, 0.8), 0 1px 0 rgba(201, 162, 39, 0.25);
   display: -webkit-box;
   -webkit-line-clamp: 2;
-  -webkit-box-orient: vertical;
-  overflow: hidden;
-}
-.exhibit-card p {
-  margin: 3px 2px 2px;
-  font-size: 12px;
-  line-height: 1.35;
-  color: var(--c-text-2);
-  display: -webkit-box;
-  -webkit-line-clamp: 1;
   -webkit-box-orient: vertical;
   overflow: hidden;
 }
