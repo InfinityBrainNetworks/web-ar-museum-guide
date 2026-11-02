@@ -69,7 +69,9 @@ function showSlide() {
   const who = document.createElement('strong'); who.textContent = c.who;
   const what = document.createElement('span'); what.textContent = c.what;
   cap.append(who, what);
-  node.append(bg, fg, cap);
+  const no = document.createElement('div'); no.className = 'hero-no'; no.setAttribute('aria-hidden', 'true');
+  no.textContent = 'No. ' + (order.indexOf(p) + 1);
+  node.append(bg, fg, no, cap);
   if (p.featured) { const b = document.createElement('span'); b.className = 'hero-badge'; b.textContent = 'Featured'; node.appendChild(b); }
   hero.querySelectorAll('.wall-empty').forEach((n) => n.remove());
   hero.appendChild(node);
@@ -87,15 +89,16 @@ function drawGrid() {
   const shown = photos.slice(0, GRID);
   grid.replaceChildren(...shown.map((p) => {
     const tile = document.createElement('figure');
-    tile.className = 'tile' + (!first && !seen.has(p.id) ? ' new' : '');
+    tile.className = 'tile s' + (shown.indexOf(p) % 5) + (!first && !seen.has(p.id) ? ' new' : '');
     tile.style.margin = '0';
     const img = new Image();
     img.src = p.url;
     img.alt = p.name ? 'Photo by ' + p.name : 'A visitor’s photo';
     img.loading = 'lazy';
-    const label = document.createElement('span');
+    const label = document.createElement('figcaption');
     const c = caption(p);
-    label.textContent = c.who + (p.exhibitName ? ' · ' + p.exhibitName : '');
+    label.className = 'plaque';
+    label.textContent = c.who + ' · ' + c.what;
     tile.append(img, label);
     return tile;
   }));

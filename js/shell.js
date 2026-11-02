@@ -319,16 +319,6 @@
     if (picked) title.setAttribute('lang', picked.code);
     card.appendChild(title);
 
-    // The one-line summary is the first sentence of the label, so the grid
-    // says something real without the portal needing a second field for it.
-    var summary = summaryOf(picked);
-    if (summary) {
-      var p = document.createElement('p');
-      p.textContent = summary;
-      if (picked) p.setAttribute('lang', picked.code);
-      card.appendChild(p);
-    }
-
     card.addEventListener('click', function () { go('exhibit', ex); });
     return card;
   }
