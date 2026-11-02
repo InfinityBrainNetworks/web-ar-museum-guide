@@ -71,6 +71,25 @@ Open it on the phone, choose a language, and you are in Explore. Tap the
 round **AR** button in the middle of the bottom bar, allow the camera, and
 point at one of the artworks in the grid.
 
+## The landing page — the front door
+
+A plain visit to `/` opens on a landing page (`#landing` in `index.html`,
+`css/landing.css`): **Begin the tour** (the guide), **Visitor gallery**
+(`/photobooth/`) and a quiet **Staff sign-in** (`/studio/`). It is shown once
+per tab session. Any link with a query or a hash - every QR code, `?source=`,
+`?emu=1`, `?preview=1` - skips it and opens the guide straight away.
+
+## Phones without browser AR
+
+The floor scene uses WebXR (ARCore) where Chrome has it and a gyro fallback
+elsewhere. On Android, when the gyro engine is in use, the floor hint offers
+**View in your space with Google AR**: a Scene Viewer intent with the
+exhibit's `.glb`, which gives real plane tracking, light and shadow on phones
+the browser cannot do AR on. With WebXR, `light-estimation` steers the scene's
+lights and leans the shadow away from the room's main light, and a soft
+contact patch darkens where the figure meets the floor. See
+`docs/RELEASE-CHECKLIST.md` for the device matrix to run before a release.
+
 ## The two halves — browse and AR
 
 The app is two halves that never run at once, and knowing which is which
