@@ -1138,6 +1138,7 @@
         if (source) { try { source.cancel(); } catch (e) { /* already gone */ } source = null; }
         cancelled = true;
         clearTimeout(startTimer);
+        stopLightEstimate();
         try { if (el.scene.is('vr-mode') || el.scene.is('ar-mode')) el.scene.exitVR(); }
         catch (e) { log.warn('floor scene: exitVR threw: ' + e); }
       },
@@ -2185,6 +2186,7 @@
       var lights = sceneLights();
       if (!lightEst.base) {   // remember the authored values so they can be restored
         lightEst.base = { dir: lights.dir ? lights.dir.intensity : 0,
+                          pos: lights.dir ? lights.dir.position.clone() : null,
                           soft: lights.soft.map(function (l) { return l.intensity; }) };
       }
       // Baked scans carry their own lighting; only 'lit' models take the real light.
@@ -2210,6 +2212,22 @@
       if (!lightEst.logged) { lightEst.logged = true; log.warn('light estimation: failed, back to the fixed shadow (' + e + ')'); }
       applyShadowLight();
     }
+  }
+
+  /** The session is over: give the lights their authored values back. */
+  function stopLightEstimate() {
+    if (lightEst.base) {
+      var lights = sceneLights();
+      if (lights.dir) {
+        lights.dir.intensity = lightEst.base.dir;
+        if (lightEst.base.pos) lights.dir.position.copy(lightEst.base.pos);
+      }
+      lights.soft.forEach(function (l, n) {
+        if (lightEst.base.soft[n] !== undefined) l.intensity = lightEst.base.soft[n];
+      });
+    }
+    lightEst.on = false; lightEst.probe = null; lightEst.base = null; lightEst.bad = 0;
+    applyShadowLight();
   }
 
   /** Lean the authored shadow away from the light. */
