@@ -1034,6 +1034,7 @@
               return session.requestHitTestSource({ space: viewer });
             }).then(function (s) {
               source = s;
+              startLightProbe(session);   // optional; never blocks or fails the start
               resolve();
             }).catch(reject);
           };
@@ -1328,6 +1329,7 @@
 
         var engine = S.engine;
         if (!engine || (S.mode !== MODE.FLOOR && S.mode !== MODE.PLACED)) return;
+        updateContactAO(false);   // throttled inside
 
         // Where the scene's own frame sits. WebXR tracks the camera for us, so
         // the scene is simply the world. The gyro engine has to counter-rotate
@@ -1335,6 +1337,7 @@
         if (engine.worldTracked) {
           this.o.matrixAutoUpdate = true;
           enforceXrClip();
+          lightTick();
         } else {
           this.o.matrixAutoUpdate = false;
           if (gyro.active && gyro.hasRef) {
@@ -2065,6 +2068,152 @@
     });
   }
 
+  // ------------------------------------------------ light estimation + contact AO
+  // WebXR light estimation (ARCore): the phone reports where the room's main
+  // light is and how bright it is, so the shadow can lean away from it and the
+  // scene lights can follow, like iPhone AR. EVERYTHING here is optional: with no
+  // probe, or on any exception, `lightEst.on` stays false and nothing changes.
+  var lightEst = { on: false, probe: null, dir: null, strength: 1,   // dir is made lazily: THREE may not exist yet
+                   base: null, logged: false, bad: 0 };
+
+  function startLightProbe(session) {
+    try {
+      if (!session || typeof session.requestLightProbe !== 'function') {
+        log.info('light estimation: not available (no requestLightProbe) - shadow stays fixed');
+        return;
+      }
+      session.requestLightProbe().then(function (probe) {
+        lightEst.probe = probe;
+        log.info('light estimation: probe granted, waiting for the first estimate');
+      }, function (err) {
+        log.info('light estimation: not available (' + (err && err.message) + ') - shadow stays fixed');
+      });
+    } catch (e) {
+      log.info('light estimation: not available (' + e + ') - shadow stays fixed');
+    }
+  }
+
+  /** The scene's lights, found by type; A-Frame's defaults live under the scene. */
+  function sceneLights() {
+    var found = { dir: null, soft: [] };
+    try {
+      el.scene.object3D.traverse(function (o) {
+        if (o.isDirectionalLight && !found.dir) found.dir = o;
+        else if (o.isHemisphereLight || o.isAmbientLight) found.soft.push(o);
+      });
+    } catch (e) { /* no lights is fine */ }
+    return found;
+  }
+
+  /** Once per XR frame: read the estimate and steer the lights. Fully guarded. */
+  function lightTick() {
+    if (!lightEst.probe || lightEst.bad > 3) return;
+    try {
+      var frame = el.scene.frame;
+      if (!frame || typeof frame.getLightEstimate !== 'function') return;
+      var est = frame.getLightEstimate(lightEst.probe);
+      if (!est || !est.primaryLightDirection || !est.primaryLightIntensity) return;
+
+      var d = est.primaryLightDirection, i = est.primaryLightIntensity;
+      var lum = 0.2126 * i.x + 0.7152 * i.y + 0.0722 * i.z;   // the RGB triple as one brightness
+      if (!isFinite(lum) || !isFinite(d.x) || !isFinite(d.y) || !isFinite(d.z)) return;
+      // Smooth after the first sample, or the estimate's jitter shimmers the shadow.
+      var a = lightEst.on ? 0.1 : 1;
+      if (!lightEst.dir) lightEst.dir = new THREE.Vector3(d.x, d.y, d.z).normalize();
+      lightEst.dir.lerp(new THREE.Vector3(d.x, d.y, d.z).normalize(), a);
+      lightEst.strength += (clamp(lum / 3, 0, 1) - lightEst.strength) * a;
+
+      var lights = sceneLights();
+      if (!lightEst.base) {   // remember the authored values so they can be restored
+        lightEst.base = { dir: lights.dir ? lights.dir.intensity : 0,
+                          soft: lights.soft.map(function (l) { return l.intensity; }) };
+      }
+      // Baked scans carry their own lighting; only 'lit' models take the real light.
+      if (S.lighting === 'lit') {
+        if (lights.dir) {
+          lights.dir.position.copy(lightEst.dir).multiplyScalar(2);
+          lights.dir.intensity = lightEst.base.dir * (0.4 + 1.2 * lightEst.strength);
+        }
+        lights.soft.forEach(function (l, n) {
+          l.intensity = lightEst.base.soft[n] * (0.5 + 0.8 * lightEst.strength);
+        });
+      }
+      if (!lightEst.on) {
+        lightEst.on = true;
+        log.ok('light estimation: ACTIVE (light dir ' + lightEst.dir.x.toFixed(2) + ',' +
+               lightEst.dir.y.toFixed(2) + ',' + lightEst.dir.z.toFixed(2) + ' strength ' +
+               lightEst.strength.toFixed(2) + ')');
+      }
+      applyShadowLight();
+    } catch (e) {
+      lightEst.bad++;
+      lightEst.on = false;
+      if (!lightEst.logged) { lightEst.logged = true; log.warn('light estimation: failed, back to the fixed shadow (' + e + ')'); }
+      applyShadowLight();
+    }
+  }
+
+  /** Lean the authored shadow away from the light. */
+  function applyShadowLight() {
+    var group = el.floorShadow && el.floorShadow.getObject3D('mesh');
+    if (!group) return;
+    var upm = S.engine ? S.engine.unitsPerMetre : 1;
+    var h = lightEst.dir ? Math.sqrt(lightEst.dir.x * lightEst.dir.x + lightEst.dir.z * lightEst.dir.z) : 0;
+    if (lightEst.on && h > 0.001) {
+      // A low light throws further than a lamp overhead; capped at 12cm.
+      var lean = 0.12 * Math.min(1, h) * upm;
+      group.position.set(-lightEst.dir.x / h * lean, 0, -lightEst.dir.z / h * lean);
+    } else {
+      group.position.set(0, 0, 0);
+    }
+  }
+
+  /** Opacity factor the estimate adds on top of the authored one (1 = unchanged). */
+  function lightShadowFactor() { return lightEst.on ? 0.5 + 0.5 * lightEst.strength : 1; }
+
+  // Contact ambient occlusion: one small, very soft dark ellipse right under the
+  // figure's feet, separate from the authored list (it is not in S.shadows and so
+  // never reaches the Studio). Full strength at the floor, gone by AO_RANGE metres.
+  var AO_RANGE = 0.25;
+  var ao = { wrap: null, last: 0, box: null };
+
+  function contactWrap() {
+    if (ao.wrap) return ao.wrap;
+    var m = new THREE.Mesh(shadowResources().geometry, shadowMaterial());
+    m.rotation.x = -Math.PI / 2;
+    m.material.map = new THREE.CanvasTexture(window.ARShadows.mask('ellipse', 1));
+    var wrap = new THREE.Object3D();
+    wrap.add(m);
+    wrap.visible = false;
+    el.floorShadow.object3D.add(wrap);
+    ao.wrap = wrap;
+    return wrap;
+  }
+
+  function updateContactAO(force) {
+    if (!cfg.floor.shadow || S.mode !== MODE.PLACED) { if (ao.wrap) ao.wrap.visible = false; return; }
+    var now = performance.now();
+    if (!force && now - ao.last < 150) return;   // a bounding box per frame is waste
+    ao.last = now;
+    try {
+      ao.box = ao.box || new THREE.Box3();
+      ao.box.setFromObject(el.modelSlot.object3D);
+      if (ao.box.isEmpty()) { if (ao.wrap) ao.wrap.visible = false; return; }
+      var upm = S.engine ? S.engine.unitsPerMetre : 1;
+      var floorY = el.floorShadow.object3D.localToWorld(new THREE.Vector3(0, 0, 0)).y;
+      var gap = Math.max(0, (ao.box.min.y - floorY) / upm);
+      var t = clamp(1 - gap / AO_RANGE, 0, 1);
+      var wrap = contactWrap();
+      var at = figureBaseOnFloor();
+      var spread = Math.max(0.1, (S.figureFootprint ? S.figureFootprint / upm : 0.25) * 1.1);
+      var op = clamp(S.shadowOpacity, 0, 1) * 0.9 * t * t * (3 - 2 * t) * lightShadowFactor();
+      wrap.position.set(at.x * upm, 0.003 * upm, at.z * upm);
+      wrap.scale.set(spread * upm, 1, spread * upm);
+      wrap.children[0].material.opacity = op;
+      wrap.visible = op > 0.01;
+    } catch (e) { if (ao.wrap) ao.wrap.visible = false; }
+  }
+
   function buildFloorShadow() {
     if (!cfg.floor.shadow) return;
     if (!el.floorShadow.getObject3D('mesh')) {
@@ -2138,6 +2287,7 @@
     var on = cfg.floor.shadow && opacity > 0 && S.mode === MODE.PLACED;
     el.floorShadow.setAttribute('visible', on);
     if (!on) return;
+    var lf = lightShadowFactor();
 
     buildFloorShadow();
     var group = el.floorShadow.getObject3D('mesh');
@@ -2173,8 +2323,10 @@
       }
       wrapper.visible = !!map;
       material.color.set(blob.c || '#000000');
-      material.opacity = opacity * clamp(typeof blob.o === 'number' ? blob.o : 1, 0, 1);
+      material.opacity = opacity * lf * clamp(typeof blob.o === 'number' ? blob.o : 1, 0, 1);
     });
+    applyShadowLight();
+    updateContactAO(true);
   }
 
   /**
