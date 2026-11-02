@@ -387,8 +387,9 @@ test('on the phone she stands where the Studio put her, then a photo goes to the
   await wall.goto(site.url + 'photobooth/?emu=1');
   await until(wall, () => document.querySelectorAll('.tile').length === 1 && document.querySelector('.hero-slide'),
     { timeout: 30000, what: 'the photo on the wall' });
-  const cap = await wall.evaluate(() => document.querySelector('.tile span').textContent);
+  const cap = await wall.evaluate(() => document.querySelector('.tile .plaque').textContent);
   assert.match(cap, /^Asha · /);
+  if (process.env.WALL_SHOT) { await sleep(2500); await wall.screenshot({ path: process.env.WALL_SHOT }); }
   await wall.close();
   await admin.close();
   await guide.close();
