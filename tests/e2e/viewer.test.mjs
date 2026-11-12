@@ -174,7 +174,8 @@ test('she turns about her anchor, not her middle', async () => {
   const page = await viewer({ anchor: { x: 0, y: 0, z: 0.1 }, rotation: { x: 0, y: 180, z: 0 } });
   const s = await placeQueen(page);
   const centreZ = (s.figure.min.z + s.figure.max.z) / 2;
-  near(centreZ, 0.16, 0.01, 'base centre swung through the anchor');
+  // The anchor is stored as a fraction of her height: z 0.1 is 0.1 × TALL metres.
+  near(centreZ, 0.1 * TALL, 0.01, 'base centre swung through the anchor');
   await page.close();
 });
 

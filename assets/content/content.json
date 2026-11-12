@@ -94,8 +94,8 @@
         }
       },
       "model": {
-        "src": "./assets/content/apsara-dark-dance1.glb",
-        "heightMeters": 1.55,
+        "src": "./assets/content/ex04-two-apsaras-among-the-clouds-scene.glb",
+        "heightMeters": 1.6,
         "lighting": "baked",
         "playClip": true,
         "loopClip": false
@@ -160,8 +160,8 @@
         }
       },
       "model": {
-        "src": "./assets/content/apsara-light-dance1.glb",
-        "heightMeters": 1.65,
+        "src": "./assets/content/ex05-the-apsara-with-the-red-lily-scene.glb",
+        "heightMeters": 1.56,
         "lighting": "baked",
         "playClip": true,
         "loopClip": false
@@ -226,8 +226,8 @@
         }
       },
       "model": {
-        "src": "./assets/content/apsara-dark-dance2.glb",
-        "heightMeters": 1.55,
+        "src": "./assets/content/ex06-flowers-falling-from-the-clouds-scene.glb",
+        "heightMeters": 1.84,
         "lighting": "baked",
         "playClip": true,
         "loopClip": false
@@ -292,8 +292,8 @@
         }
       },
       "model": {
-        "src": "./assets/content/apsara-light-dance2.glb",
-        "heightMeters": 1.65,
+        "src": "./assets/content/ex07-two-ladies-of-kasyapas-court-scene.glb",
+        "heightMeters": 1.6,
         "lighting": "baked",
         "playClip": true,
         "loopClip": false
@@ -358,8 +358,8 @@
         }
       },
       "model": {
-        "src": "./assets/content/apsara-light-dance3.glb",
-        "heightMeters": 1.65,
+        "src": "./assets/content/ex08-the-queen-of-kasyapa-scene.glb",
+        "heightMeters": 1.73,
         "lighting": "baked",
         "playClip": true,
         "loopClip": false
@@ -556,8 +556,8 @@
         }
       },
       "model": {
-        "src": "./assets/content/apsara-dark-dance2.glb",
-        "heightMeters": 1.55,
+        "src": "./assets/content/ex13-the-queen-and-her-maid-scene.glb",
+        "heightMeters": 1.6,
         "lighting": "baked",
         "playClip": true,
         "loopClip": false

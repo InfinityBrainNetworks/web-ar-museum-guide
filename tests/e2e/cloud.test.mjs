@@ -124,13 +124,13 @@ test('figures that changed in the repo come into the cloud from one button', asy
   await until(page, () => document.querySelectorAll('.ex-list > *').length === 9, { timeout: 30000, what: 'the list' });
   await click(page, 'Figures from the repo');
   await until(page, () => /1 figure to update/.test(document.body.innerText), { timeout: 60000, what: 'the comparison' });
-  assert.match(await page.evaluate(() => document.querySelector('.figure-changes').innerText), /Two Apsaras.*New figure.*apsara-dark-dance1\.glb/s);
+  assert.match(await page.evaluate(() => document.querySelector('.figure-changes').innerText), /Two Apsaras.*New figure.*ex04-two-apsaras-among-the-clouds-scene\.glb/s);
   await click(page, 'Update', '.dialog-foot button');
   await until(page, () => /Updated 1 figure/.test(document.body.innerText), { timeout: 60000, what: 'the update' });
   const model = await (await fetch(doc, { headers: { Authorization: 'Bearer owner' } })).json();
   const m = model.fields.model.mapValue.fields;
-  assert.equal(m.fileName.stringValue, 'apsara-dark-dance1.glb');
-  assert.equal(m.heightMeters.doubleValue, 1.55);
+  assert.equal(m.fileName.stringValue, 'ex04-two-apsaras-among-the-clouds-scene.glb');
+  assert.equal(m.heightMeters.doubleValue, 1.6);
   // A second look finds nothing left to do.
   await click(page, 'Figures from the repo');
   await until(page, () => /Every 3D figure already matches the repo/.test(document.body.innerText), { timeout: 60000, what: 'all matching' });
