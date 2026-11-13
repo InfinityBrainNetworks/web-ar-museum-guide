@@ -577,8 +577,8 @@
     return true;
   }
 
-  /** Re-seed the live tunables from an exhibit and load its video. */
-  function adoptExhibit(ex) {
+  /** Re-seed the live tunables from an exhibit and load its video (unless figureOnly). */
+  function adoptExhibit(ex, figureOnly) {
     if (!ex) return;
     S.mediaKind = ex.media.kind === 'image' ? 'image' : 'video';
     S.fit = ex.media.fit;
@@ -597,6 +597,7 @@
     S.lighting = ex.model.lighting === 'lit' ? 'lit' : 'baked';
     S.shadowOpacity = typeof ex.model.shadowOpacity === 'number' ? ex.model.shadowOpacity : 0.5;
 
+    if (figureOnly) return;
     loadExhibitMedia(ex.targetIndex);
     applyMediaFit();
 
@@ -671,6 +672,9 @@
     (function check() {
       // Another exhibit took the element over; this watch is stale.
       if (S.loadedVideo !== index) return;
+      // Gone to the floor (or out of the camera): the video was paused on
+      // purpose, and blaming it six seconds later would be a false alarm.
+      if (S.mode !== MODE.SCAN) return;
 
       if (v.readyState >= 2 && !v.paused && v.currentTime > startTime + 0.05) {
         var first = !S.mediaReady;
@@ -686,7 +690,7 @@
                   ' readyState=' + v.readyState + ' networkState=' + v.networkState +
                   ' currentTime=' + v.currentTime.toFixed(2) +
                   ' error=' + (v.error ? v.error.code : 'none'));
-        showError('The video is not playing. Open the log (🐞) and send it.', true);
+        showError('The video is not playing. Open the debug log and send it.', true);
         return;
       }
       requestAnimationFrame(check);
@@ -708,7 +712,7 @@
     var browsing = m === MODE.BOOT && !S.started;
     toggle(el.langScreen, browsing && S.langOpen);
     toggle(el.shell, browsing && !S.langOpen);
-    toggle(el.exitAR, !browsing);
+    toggle(el.exitAR, !browsing && !S.selfie);
     // The debug button keeps the top-right corner over the camera and gives it
     // up to the shell's own controls while browsing. See .log-toggle.browsing.
     if (el.logToggle) el.logToggle.classList.toggle('browsing', browsing);
@@ -740,14 +744,32 @@
     var framing = onFloor && (cfg.branding || {}).showOnScreen !== false &&
                   !!el.brandBar && el.brandBar.childNodes.length > 0;
     toggle(el.brandBar, framing);
+
+    // Development: every exhibit's figure, one tap away (see switchFigure).
+    var strip = $('figureStrip');
+    if (strip) {
+      var showStrip = onFloor && dev.switcher && figureChoices().length > 1 && !S.detailsOpen &&
+                      (!el.photoSheet || el.photoSheet.classList.contains('hidden'));
+      toggle(strip, showStrip);
+      if (showStrip) renderFigureStrip();
+    }
     if (el.overlay) {
       var low = (cfg.branding || {}).position !== 'top';
       el.overlay.classList.toggle('framing-top', framing && !low);
       el.overlay.classList.toggle('framing-bottom', framing && low);
     }
     // Leaving the floor scene while looking at a photo drops the sheet too,
-    // rather than leaving it floating over scene 1.
-    if (!onFloor) hide(el.photoSheet);
+    // rather than leaving it floating over scene 1. A selfie keeps its own.
+    if (!onFloor && !S.selfie) hide(el.photoSheet);
+
+    // Development: the selfie button, top right, while a figure is on the floor.
+    var selfieBtn = $('selfieBtn');
+    if (selfieBtn) {
+      var canSelfie = dev.selfie && m === MODE.PLACED && hasModel() && !S.selfie &&
+                      (!el.photoSheet || el.photoSheet.classList.contains('hidden'));
+      toggle(selfieBtn, canSelfie);
+      if (el.overlay) el.overlay.classList.toggle('has-selfie', canSelfie);
+    }
 
     // Adjust is for an exhibit that is actually on screen - and for the
     // people who tune exhibits: staff signed in on this phone, or anyone with
@@ -1080,7 +1102,15 @@
             // lands even if something reset the camera on the way in.
             setCameraClip(XR_NEAR, XR_FAR, 'WebXR works in metres');
             reportRenderState(session);
+            // The session is full screen: Android draws its status bar over the
+            // page while reporting no safe area, and Chrome lays its "To exit
+            // full screen" notice over the bottom for a few seconds. These two
+            // classes let the HUD step clear of both (css/style.css).
+            var root = document.documentElement;
+            root.classList.add('in-xr', 'xr-fresh');
+            setTimeout(function () { root.classList.remove('xr-fresh'); }, 5000);
             session.addEventListener('end', function () {
+              root.classList.remove('in-xr', 'xr-fresh');
               log.info('floor scene: the immersive-ar session ended');
             });
             session.requestReferenceSpace('viewer').then(function (viewer) {
@@ -1566,6 +1596,7 @@
     S.faceYaw = faceViewerYaw(p);
 
     S.visitorScale = 1;
+    clearMotionTargets();
     buildFigure();
     applyFigureTransform();
     setMode(MODE.PLACED);
@@ -1658,7 +1689,7 @@
       holder.addEventListener('model-loaded', function () {
         normalizeModel(holder);
         applyModelLighting(holder);
-        if (S.playClip) holder.setAttribute('clip-player', '');
+        holder.setAttribute('clip-player', '');
         updateFloorShadow();
         log.ok('3D model loaded for "' + (EX() ? EX().name : '?') + '": ' + shortSrc(model.src));
       });
@@ -1710,7 +1741,443 @@
     S.figureFootprint = 0;
     S.figureBase = null;
     S.visitorScale = 1;
+    clearMotionTargets();
+    look.rigs = [];
     gestureHint(false);
+  }
+
+  // ---------------------------------------------------------------- showcase
+  /*
+   * The development features (js/config.js, dev; switched in the Studio under
+   * Settings > Development features). Both are decided once per visit, from
+   * the museum's live settings, and both stay out of the way when off.
+   *
+   *   switcher  a strip of every exhibit's figure along the top of the floor
+   *             scene. Tapping one swaps the figure standing on the floor and
+   *             keeps where it stands, its turn and its size - a visitor can
+   *             have their photo taken with each of them in turn.
+   *   lookAt    a figure notices a visitor who comes within reach and turns
+   *             its head to them, slowly, as if about to speak. See lookTick().
+   */
+  var dev = { switcher: false, lookAt: false, selfie: false };
+
+  function resolveDevFeatures() {
+    var community = window.ARCommunity;
+    if (!community || !community.dev) return;
+    community.dev('switcher').then(function (on) {
+      dev.switcher = !!on;
+      log.info('development: figure switcher ' + (on ? 'on' : 'off'));
+      applyModeUI();
+    });
+    community.dev('lookAt').then(function (on) {
+      dev.lookAt = !!on;
+      log.info('development: figures notice the visitor ' + (on ? 'on' : 'off'));
+    });
+    community.dev('selfie').then(function (on) {
+      dev.selfie = !!on && !!window.ARSelfie;
+      log.info('development: selfie mode ' + (dev.selfie ? 'on' : 'off'));
+      applyModeUI();
+    });
+  }
+
+  // ------------------------------------------------ selfie (development)
+  /*
+   * Turn the camera round. Browser AR holds the back camera for its whole
+   * session, so the floor scene is closed first - its engine stopped and every
+   * camera stream ended - and js/selfie.js opens the front camera with the
+   * same figure standing beside the visitor. Closing it hands the camera back
+   * to the painting's tracker, as Back to artwork does.
+   */
+  function openSelfie() {
+    if (!window.ARSelfie || S.selfie) return;
+    var ex = EX();
+    var m = modelCfg();
+    if (!ex || !m.src) return;
+    var options = {
+      src: m.src,
+      height: (m.heightMeters || 1.6) * (S.modelScale || m.scale || 1),
+      yaw: S.modelRot ? S.modelRot.y : 0,
+      baked: S.lighting !== 'lit',
+      title: exhibitTitle(ex),
+      log: log,
+      onPhoto: function (shot) { showPhoto(shot); },
+      onClose: closeSelfie,
+    };
+    log.event('selfie: turning the camera round for "' + ex.name + '"');
+    S.selfie = true;
+    leaveFloorScene(false);
+    var system = el.scene.systems['mindar-image-system'];
+    if (system && system.video) {
+      try { system.stop(); } catch (e) { log.warn('selfie: MindAR stop() threw: ' + e); }
+    }
+    releaseCameras();
+    applyModeUI();
+    // A moment for the camera driver to let go of the back camera.
+    setTimeout(function () {
+      window.ARSelfie.open(options).catch(function (err) {
+        log.error('selfie: ' + (err && err.message ? err.message : err));
+        showError('The front camera could not be opened: ' + (err && err.message ? err.message : err), false);
+        closeSelfie();
+      });
+    }, 350);
+  }
+
+  function closeSelfie() {
+    if (!S.selfie) return;
+    S.selfie = false;
+    hide(el.photoSheet);
+    applyModeUI();
+    restoreCameraClip();
+    setStatus(ARI18n.t('status.searching'), 'warn');
+    show(el.loadingScreen);
+    el.loadingText.textContent = 'Returning to the painting…';
+    S.arReady = false;
+    var system = el.scene.systems['mindar-image-system'];
+    try { system.start(); }
+    catch (e) {
+      log.error('could not restart image tracking after the selfie: ' + e);
+      showError('Could not go back to the painting. Reload the page.', false);
+    }
+  }
+
+  /** The exhibits a visitor can stand a figure up for. */
+  function figureChoices() {
+    var out = [];
+    exhibits.forEach(function (ex, i) { if (hasModel(ex)) out.push(i); });
+    return out;
+  }
+
+  function exhibitTitle(ex) {
+    var picked = ex && detailsOf(ex);
+    return (picked && picked.detail && picked.detail.title) || (ex && ex.name) || '';
+  }
+
+  function renderFigureStrip() {
+    var strip = $('figureStrip');
+    if (!strip) return;
+    var choices = figureChoices();
+    if (strip.childNodes.length !== choices.length) {
+      strip.textContent = '';
+      choices.forEach(function (i) {
+        var ex = exhibits[i];
+        var b = document.createElement('button');
+        b.type = 'button';
+        b.className = 'fig-thumb';
+        b.dataset.index = String(i);
+        b.setAttribute('aria-label', exhibitTitle(ex));
+        var src = ex.image && (ex.image.thumb || ex.image.src);
+        if (src) {
+          var img = document.createElement('img');
+          img.alt = '';
+          img.decoding = 'async';
+          img.src = src;
+          b.appendChild(img);
+        }
+        b.addEventListener('click', function () { switchFigure(i); });
+        strip.appendChild(b);
+      });
+    }
+    Array.prototype.forEach.call(strip.childNodes, function (b) {
+      var on = Number(b.dataset.index) === S.activeIndex;
+      b.classList.toggle('on', on);
+      b.setAttribute('aria-pressed', on ? 'true' : 'false');
+      if (on && b.scrollIntoView) {
+        try { b.scrollIntoView({ inline: 'center', block: 'nearest', behavior: 'smooth' }); } catch (e) { /* old browser */ }
+      }
+    });
+  }
+
+  /**
+   * Stand a different exhibit's figure in this one's place. Its own museum
+   * settings come with it (height, anchor, turn, shadow, animation); the
+   * visitor's arrangement stays - the spot, the turn and the pinch.
+   */
+  function switchFigure(index) {
+    var ex = exhibits[index];
+    if (!ex || !hasModel(ex) || index === S.activeIndex) return;
+    var placed = S.mode === MODE.PLACED && S.placedAt;
+    var keep = placed ? { at: S.placedAt.clone(), yaw: S.faceYaw, k: S.visitorScale } : null;
+    if (placed) {
+      var inner = $('modelTransform');
+      if (inner && inner.parentNode) inner.parentNode.removeChild(inner);
+    }
+    S.activeIndex = index;
+    adoptExhibit(ex, true);
+    S.figureFootprint = 0;
+    S.figureBase = null;
+    look.rigs = [];
+    if (placed) {
+      S.placedAt = keep.at;
+      S.faceYaw = keep.yaw;
+      S.visitorScale = keep.k;
+      clearMotionTargets();
+      buildFigure();
+      applyFigureTransform();
+      updateFloorShadow();
+      el.modelSlot.setAttribute('visible', true);
+    }
+    setStatus(exhibitTitle(ex), 'ok');
+    renderFigureStrip();
+    log.event('figure switched to "' + ex.name + '"');
+  }
+
+  // ------------------------------------------------ moving the figure, gently
+  /*
+   * A finger moves a TARGET; the figure eases after it, a little behind, every
+   * frame. The figure then glides instead of twitching with every jitter of the
+   * finger and the tracking, and a white ring lies on the floor around it for
+   * as long as it is being handled - the "you are moving this" cue AR viewers
+   * use, and a guide to where it will stand.
+   */
+  var motion = { at: null, yaw: null, k: null, ring: null, ringOn: 0, last: 0 };
+  var MOVE_TAU = 0.11;      // seconds for the figure to cover ~63% of the way
+  var TURN_TAU = 0.14;
+
+  function clearMotionTargets() { motion.at = null; motion.yaw = null; motion.k = null; }
+
+  function ringTexture() {
+    var c = document.createElement('canvas');
+    c.width = c.height = 256;
+    var g = c.getContext('2d');
+    var r = 128;
+    // A crisp ring with a soft halo either side, and the faintest disc inside.
+    var grad = g.createRadialGradient(r, r, 0, r, r, r);
+    grad.addColorStop(0.00, 'rgba(255,255,255,0.10)');
+    grad.addColorStop(0.70, 'rgba(255,255,255,0.10)');
+    grad.addColorStop(0.80, 'rgba(255,255,255,0.35)');
+    grad.addColorStop(0.86, 'rgba(255,255,255,1.00)');
+    grad.addColorStop(0.90, 'rgba(255,255,255,1.00)');
+    grad.addColorStop(0.95, 'rgba(255,255,255,0.30)');
+    grad.addColorStop(1.00, 'rgba(255,255,255,0.00)');
+    g.fillStyle = grad;
+    g.beginPath(); g.arc(r, r, r, 0, Math.PI * 2); g.fill();
+    return new THREE.CanvasTexture(c);
+  }
+
+  function moveRing() {
+    if (motion.ring) return motion.ring;
+    var m = new THREE.Mesh(new THREE.PlaneGeometry(1, 1), new THREE.MeshBasicMaterial({
+      map: ringTexture(), color: 0xffffff, transparent: true, opacity: 0,
+      depthWrite: false, toneMapped: false,
+    }));
+    m.rotation.x = -Math.PI / 2;
+    m.renderOrder = 2;
+    m.visible = false;
+    motion.ring = m;
+    return m;
+  }
+
+  function handling() { return touch.count > 0 && S.mode === MODE.PLACED; }
+
+  function motionTick(dt) {
+    if (S.mode !== MODE.PLACED || !S.placedAt) {
+      if (motion.ring) motion.ring.visible = false;
+      return;
+    }
+    var changed = false;
+    var a = 1 - Math.exp(-dt / MOVE_TAU);
+    var b = 1 - Math.exp(-dt / TURN_TAU);
+    if (motion.at) {
+      S.placedAt.x += (motion.at.x - S.placedAt.x) * a;
+      S.placedAt.z += (motion.at.z - S.placedAt.z) * a;
+      if (Math.abs(motion.at.x - S.placedAt.x) + Math.abs(motion.at.z - S.placedAt.z) < 1e-4 && !handling()) {
+        S.placedAt.x = motion.at.x; S.placedAt.z = motion.at.z; motion.at = null;
+      }
+      changed = true;
+    }
+    if (motion.yaw !== null) {
+      S.faceYaw += (motion.yaw - S.faceYaw) * b;
+      if (Math.abs(motion.yaw - S.faceYaw) < 1e-4 && !handling()) { S.faceYaw = motion.yaw; motion.yaw = null; }
+      changed = true;
+    }
+    if (motion.k !== null) {
+      S.visitorScale += (motion.k - S.visitorScale) * b;
+      if (Math.abs(motion.k - S.visitorScale) < 1e-4 && !handling()) { S.visitorScale = motion.k; motion.k = null; }
+      changed = true;
+      realSizeChip();
+    }
+    if (changed) applyFigureTransform();
+
+    // The ring: fades in while a finger is on the figure, out after.
+    var ring = moveRing();
+    if (ring.parent !== el.modelSlot.object3D) el.modelSlot.object3D.add(ring);
+    var want = handling() ? 1 : 0;
+    motion.ringOn += (want - motion.ringOn) * (1 - Math.exp(-dt / (want ? 0.12 : 0.35)));
+    ring.visible = motion.ringOn > 0.01;
+    if (ring.visible) {
+      var upm = S.engine ? S.engine.unitsPerMetre : 1;
+      var radius = clamp((S.figureFootprint || 0.6 * upm) * 0.62, 0.32 * upm, 1.4 * upm);
+      var at = figureBaseOnFloor();
+      ring.position.set(at.x * upm, 0.003 * upm, at.z * upm);
+      // A slight breath while held, so it reads as live rather than painted on.
+      var pulse = handling() ? 1 + 0.025 * Math.sin(performance.now() / 260) : 1;
+      ring.scale.set(radius * 2 * pulse, radius * 2 * pulse, 1);
+      ring.material.opacity = 0.85 * motion.ringOn;
+    }
+  }
+
+  // ------------------------------------------------ noticing the visitor
+  /*
+   * A figure that notices you. Every rig in the gallery has a `head` and a
+   * `neck` bone; once a visitor comes within NEAR metres, each figure turns
+   * its head towards them - the neck taking a share of the turn, as a person's
+   * does - eases in over a second, and gives a small nod as it settles, the
+   * way someone acknowledges you before speaking. In a two-figure scene the
+   * second one reacts a beat later. Walk round to the side, past where a head
+   * can turn, and the whole figure slowly comes round to face you. Step back
+   * beyond FAR and they all settle back into their own pose.
+   *
+   * It is layered on top of the animation every frame, after the mixer has
+   * posed the skeleton, as a turn in world space: no assumption about which
+   * way a bone's own axes point, so it works on every rig as exported.
+   */
+  var look = { rigs: [], engaged: false, since: 0, nod: 0, model: null };
+  var NEAR = 2.0, FAR = 2.6;                       // metres, with hysteresis
+  var YAW_MAX = degToRad(65), PITCH_UP = degToRad(22), PITCH_DOWN = degToRad(28);
+  var LOOK_TAU = 0.55;                             // seconds: a slow, deliberate turn
+  var BODY_START = degToRad(50), BODY_SPEED = degToRad(18);   // per second
+
+  /** Find each skeleton's head and neck. Called once a model has loaded. */
+  function findRigs(model) {
+    var heads = [];
+    model.traverse(function (o) {
+      if (!o.isBone) return;
+      var n = (o.name || '').toLowerCase();
+      if (/(^|[_:.])head(_\d+)?$/.test(n)) heads.push(o);
+    });
+    look.rigs = heads.map(function (head, i) {
+      var neck = null;
+      for (var p = head.parent; p && !neck; p = p.parent) {
+        if (p.isBone && /neck/i.test(p.name || '')) neck = p;
+      }
+      return {
+        head: head, neck: neck,
+        // The second figure answers a beat after the first.
+        delay: i * 0.45,
+        w: 0, yaw: 0, pitch: 0,
+        rest: { head: head.quaternion.clone(), neck: neck ? neck.quaternion.clone() : null },
+      };
+    });
+    look.model = model;
+    if (look.rigs.length) log.info('figure: ' + look.rigs.length + ' head(s) can follow the visitor');
+  }
+
+  var lookTmp = null;
+  function lookTemps() {
+    if (lookTmp) return lookTmp;
+    lookTmp = {
+      cam: new THREE.Vector3(), head: new THREE.Vector3(), d: new THREE.Vector3(), f: new THREE.Vector3(),
+      right: new THREE.Vector3(), q: new THREE.Quaternion(), qy: new THREE.Quaternion(), qp: new THREE.Quaternion(),
+      pw: new THREE.Quaternion(), bw: new THREE.Quaternion(), base: new THREE.Vector3(),
+    };
+    return lookTmp;
+  }
+
+  /** Rotate `bone` by the world-space turn `q`, scaled by `share` (0..1). */
+  function turnBone(bone, q, share) {
+    var t = lookTemps();
+    if (share < 1) t.q.identity().slerp(q, share); else t.q.copy(q);
+    bone.parent.updateMatrixWorld(true);
+    bone.parent.getWorldQuaternion(t.pw);
+    bone.getWorldQuaternion(t.bw);
+    t.bw.premultiply(t.q);                                   // new world orientation
+    bone.quaternion.copy(t.pw.invert().multiply(t.bw));      // back into the parent's space
+  }
+
+  function lookTick(dt, hasMixer) {
+    if (!look.rigs.length) return;
+    // Without a mixer nothing re-poses the bones each frame, so start from the
+    // rest pose every time rather than turning a turn that was already turned.
+    if (!hasMixer) {
+      look.rigs.forEach(function (r) {
+        r.head.quaternion.copy(r.rest.head);
+        if (r.neck && r.rest.neck) r.neck.quaternion.copy(r.rest.neck);
+      });
+    }
+    var active = dev.lookAt && S.mode === MODE.PLACED && !!S.placedAt && el.scene.camera;
+    var t = lookTemps();
+    var upm = S.engine ? S.engine.unitsPerMetre : 1;
+    var now = performance.now() / 1000;
+
+    // How far away is the visitor, in metres on the floor?
+    var dist = Infinity;
+    if (active) {
+      el.scene.camera.updateMatrixWorld();
+      t.cam.setFromMatrixPosition(el.scene.camera.matrixWorld);
+      var scene = el.floorScene.object3D;
+      scene.updateMatrixWorld(true);
+      var camLocal = scene.worldToLocal(t.cam.clone());
+      var slot = el.modelSlot.object3D;
+      dist = Math.hypot(camLocal.x - slot.position.x, camLocal.z - slot.position.z) / upm / (S.visitorScale || 1);
+    }
+    var was = look.engaged;
+    if (!look.engaged && dist < NEAR) look.engaged = true;
+    else if (look.engaged && dist > FAR) look.engaged = false;
+    if (look.engaged && !was) { look.since = now; look.nod = 0; log.debug('figure noticed the visitor at ' + dist.toFixed(2) + 'm'); }
+
+    // The figure's own forward, flat on the floor, in world space.
+    var slotObj = el.modelSlot.object3D;
+    slotObj.updateMatrixWorld(true);
+    t.f.set(0, 0, 1).transformDirection(slotObj.matrixWorld);
+    t.f.y = 0;
+    if (t.f.lengthSq() < 1e-8) return;
+    t.f.normalize();
+    t.right.crossVectors(t.f, WORLD_UP).normalize();         // turning about this tips the gaze up
+
+    var a = 1 - Math.exp(-dt / LOOK_TAU);
+    var overflow = 0;
+    look.rigs.forEach(function (r) {
+      var wantW = look.engaged && (now - look.since) > r.delay ? 1 : 0;
+      r.w += (wantW - r.w) * a;
+      if (r.w < 0.001 && !wantW) { r.w = 0; return; }
+
+      r.head.getWorldPosition(t.head);
+      t.d.copy(t.cam).sub(t.head);
+      var flat = Math.hypot(t.d.x, t.d.z);
+      if (flat < 1e-4) return;
+      var yaw = Math.atan2(t.d.x, t.d.z) - Math.atan2(t.f.x, t.f.z);
+      while (yaw > Math.PI) yaw -= 2 * Math.PI;
+      while (yaw < -Math.PI) yaw += 2 * Math.PI;
+      if (Math.abs(yaw) > BODY_START) overflow = Math.max(overflow, Math.abs(yaw)) * Math.sign(yaw);
+      var pitch = Math.atan2(t.d.y, flat);
+      var wantYaw = clamp(yaw, -YAW_MAX, YAW_MAX);
+      var wantPitch = clamp(pitch, -PITCH_DOWN, PITCH_UP);
+      // Eased separately from the weight, so a visitor walking across is
+      // followed smoothly rather than snapped to.
+      r.yaw += (wantYaw - r.yaw) * a;
+      r.pitch += (wantPitch - r.pitch) * a;
+
+      // The nod: a small dip as the turn settles, once per noticing.
+      var nod = 0;
+      var age = now - look.since - r.delay - 0.9;
+      if (look.engaged && age > 0 && age < 0.9) nod = Math.sin(age / 0.9 * Math.PI) * degToRad(7);
+
+      t.qy.setFromAxisAngle(WORLD_UP, r.yaw * r.w);
+      t.qp.setFromAxisAngle(t.right, (r.pitch - nod) * r.w);
+      t.q.copy(t.qy).multiply(t.qp);
+      if (r.neck) turnBone(r.neck, t.q, 0.4);
+      turnBone(r.head, t.q, r.neck ? 0.6 : 1);
+    });
+
+    // Past where a head can turn: the whole figure comes round, slowly - but
+    // never while the visitor has a finger on it.
+    if (look.engaged && overflow && !handling() && (now - look.since) > 1.2) {
+      var step = Math.min(Math.abs(overflow) - BODY_START, BODY_SPEED * dt) * Math.sign(overflow);
+      S.faceYaw += step;
+      if (motion.yaw !== null) motion.yaw += step;
+      applyFigureTransform();
+    }
+  }
+
+  /** One component on the scene drives the gentle motion; the clip player calls lookTick. */
+  function registerFigureLife() {
+    if (AFRAME.components['figure-life']) return;
+    AFRAME.registerComponent('figure-life', {
+      tick: function (time, delta) {
+        var dt = Math.min(0.1, (delta || 16) / 1000);
+        try { motionTick(dt); } catch (e) { log.warn('figure motion: ' + e); }
+      },
+    });
   }
 
   // ---------------------------------------------------------------- touch
@@ -1785,7 +2252,7 @@
       var g = twoFinger();
       touch.angle = g.angle;
       touch.spread = g.spread || 1;
-      touch.scale = S.visitorScale;
+      touch.scale = motion.k !== null ? motion.k : S.visitorScale;
       touch.last = null;      // a second finger ends the drag; lifting it does not restart one
     }
     gestureHint(false);
@@ -1801,10 +2268,11 @@
     if (touch.count === 1 && touch.last) {
       var hit = new THREE.Vector3();
       if (!floorPointAt(e.clientX, e.clientY, hit)) return;
-      S.placedAt.x += hit.x - touch.last.x;
-      S.placedAt.z += hit.z - touch.last.z;
+      // The target moves with the finger; the figure glides after it.
+      if (!motion.at) motion.at = S.placedAt.clone();
+      motion.at.x += hit.x - touch.last.x;
+      motion.at.z += hit.z - touch.last.z;
       touch.last = hit;
-      applyFigureTransform();
     } else if (touch.count === 2) {
       var g = twoFinger();
       // Screen angles grow clockwise; a turn about +y is counter-clockwise
@@ -1813,11 +2281,10 @@
       var d = g.angle - touch.angle;
       if (d > Math.PI) d -= 2 * Math.PI;
       if (d < -Math.PI) d += 2 * Math.PI;
-      S.faceYaw -= d;
+      if (motion.yaw === null) motion.yaw = S.faceYaw;
+      motion.yaw -= d;
       touch.angle = g.angle;
-      S.visitorScale = clamp(touch.scale * (g.spread / touch.spread), VISITOR_SCALE_MIN, VISITOR_SCALE_MAX);
-      applyFigureTransform();
-      realSizeChip();
+      motion.k = clamp(touch.scale * (g.spread / touch.spread), VISITOR_SCALE_MIN, VISITOR_SCALE_MAX);
     }
   }
 
@@ -1827,7 +2294,8 @@
     touch.count = Object.keys(touch.pointers).length;
     if (touch.count < 2) {
       touch.last = null;
-      if (Math.abs(S.visitorScale - 1) < 0.04) { S.visitorScale = 1; applyFigureTransform(); }
+      var k = motion.k !== null ? motion.k : S.visitorScale;
+      if (Math.abs(k - 1) < 0.04) motion.k = 1;
       realSizeChip();
       log.debug('figure handled by the visitor: ' +
                 (S.visitorScale === 1 ? 'real size' : '×' + S.visitorScale.toFixed(2)));
@@ -1866,6 +2334,7 @@
     layer.addEventListener('pointerup', onGestureUp);
     layer.addEventListener('pointercancel', onGestureUp);
     on($('realSizeChip'), 'click', function () {
+      motion.k = null;
       S.visitorScale = 1;
       applyFigureTransform();
       realSizeChip();
@@ -2416,6 +2885,8 @@
     AFRAME.registerComponent('clip-player', {
       init: function () {
         var model = this.el.getObject3D('mesh');
+        if (model) findRigs(model);
+        if (!S.playClip) return;
         if (!model || !model.animations || !model.animations.length) {
           log.info('model has no animation clips');
           return;
@@ -2438,6 +2909,8 @@
       },
       tick: function (time, delta) {
         if (this.mixer) this.mixer.update(delta / 1000);
+        try { lookTick(Math.min(0.1, (delta || 16) / 1000), !!this.mixer); }
+        catch (e) { if (!this.lookFailed) { this.lookFailed = true; log.warn('look-at: ' + e); } }
       },
       remove: function () {
         if (this.mixer) this.mixer.stopAllAction();
@@ -2527,7 +3000,7 @@
     setTimeout(function () {
       if (!S.arReady) {
         log.warn('arReady has not fired after 20s');
-        el.loadingText.textContent = 'Still starting… open the debug log (🐞).';
+        el.loadingText.textContent = 'Still starting… open the debug log.';
       }
     }, 20000);
   }
@@ -2887,11 +3360,37 @@
     });
   }
 
+  /** Scroll the photo sheet so `node` sits fully inside what is visible. */
+  function scrollIntoSheet(node) {
+    if (!node || !el.photoSheet) return;
+    var sheet = el.photoSheet;
+    var visible = window.visualViewport ? window.visualViewport.height : window.innerHeight;
+    var r = node.getBoundingClientRect();
+    var over = r.bottom - (Math.min(visible, sheet.clientHeight) - 12);
+    if (over > 0) sheet.scrollTop += over;
+    else if (r.top < 12) sheet.scrollTop += r.top - 12;
+  }
+
   function wireShare() {
     on($('photoShare'), 'click', function () {
       hide($('photoShare'));
       show($('photoConsent'));
+      // Bring the consent card into view: on a short screen it opens below the
+      // picture, and the visitor should see what they are agreeing to.
+      setTimeout(function () { scrollIntoSheet($('photoConsent')); }, 60);
     });
+    // The keyboard takes the bottom half of the screen. The page shrinks to
+    // what is left (interactive-widget=resizes-content in index.html), and the
+    // sheet scrolls the name field and the Share button up into it, so a
+    // visitor can see what they type. Safari ignores the meta tag, which is why
+    // the visual viewport is watched as well.
+    function keepNameInView() {
+      var name = $('photoName');
+      if (document.activeElement !== name) return;
+      scrollIntoSheet($('photoConsent'));
+    }
+    on($('photoName'), 'focus', function () { setTimeout(keepNameInView, 320); });
+    if (window.visualViewport) window.visualViewport.addEventListener('resize', keepNameInView);
     on($('photoAgree'), 'change', function () { $('photoSend').disabled = !$('photoAgree').checked; });
     on($('photoSend'), 'click', sharePhoto);
     on($('photoCancel'), 'click', function () { resetShare(); show($('photoShare')); });
@@ -2939,12 +3438,16 @@
       var native = lang.native || lang.name;
       var button = document.createElement('button');
       button.type = 'button';
-      button.className = 'lang-option' + (lang.code === ARI18n.code() ? ' on' : '');
+      var chosen = lang.code === ARI18n.code();
+      button.className = 'lang-option' + (chosen ? ' on' : '');
+      button.setAttribute('role', 'radio');
+      button.setAttribute('aria-checked', chosen ? 'true' : 'false');
       // Marked up in its own language, so the browser picks the right font and
       // a screen reader the right voice.
       button.setAttribute('lang', lang.code);
 
       var names = document.createElement('span');
+      names.className = 'names';
       var nativeEl = document.createElement('span');
       nativeEl.className = 'native';
       nativeEl.textContent = native;
@@ -2954,15 +3457,15 @@
         var latin = document.createElement('span');
         latin.className = 'latin';
         latin.textContent = lang.name;
-        names.appendChild(document.createElement('br'));
         names.appendChild(latin);
       }
       button.appendChild(names);
 
-      var tick = document.createElement('span');
-      tick.className = 'tick';
-      tick.textContent = '✓';
-      button.appendChild(tick);
+      // A radio, as in the approved language_selection screen.
+      var radio = document.createElement('span');
+      radio.className = 'radio';
+      radio.setAttribute('aria-hidden', 'true');
+      button.appendChild(radio);
 
       button.addEventListener('click', function () { ARI18n.set(lang.code, true); });
       host.appendChild(button);
@@ -3177,8 +3680,8 @@
     el.detailsPlayLabel.textContent =
       ARI18n.t(playing ? 'details.pause' : (finished ? 'details.replay' : 'details.listen'));
 
-    var icon = el.detailsPlay && el.detailsPlay.querySelector('.btn-icon');
-    if (icon) icon.textContent = playing ? '⏸' : '▶';
+    var icon = el.detailsPlay && el.detailsPlay.querySelector('svg use');
+    if (icon) icon.setAttribute('href', playing ? '#i-pause' : '#i-play');
 
     if (el.detailsProgressFill) {
       var fraction = (a.duration && isFinite(a.duration)) ? (a.currentTime / a.duration) : 0;
@@ -4243,10 +4746,14 @@
     }
 
     registerClipPlayer();
+    registerFigureLife();
     registerFloorDriver();
     // Registered above rather than in index.html, because A-Frame only applies a
     // component that already exists when the entity initialises.
     el.floorScene.setAttribute('floor-driver', '');
+    el.floorScene.setAttribute('figure-life', '');
+    on($('selfieBtn'), 'click', openSelfie);
+    resolveDevFeatures();
 
     var whenSceneReady = function (fn) {
       if (el.scene.hasLoaded) fn();
@@ -4402,6 +4909,12 @@
         anchor: S.modelAnchor, offset: S.modelOffset, rotation: S.modelRot,
         scale: S.modelScale, visitorScale: S.visitorScale, faceYaw: S.faceYaw,
         placedAt: S.placedAt ? { x: S.placedAt.x / upm, y: S.placedAt.y / upm, z: S.placedAt.z / upm } : null,
+        // The figure still gliding after a finger (see motionTick).
+        settling: !!(motion.at || motion.yaw !== null || motion.k !== null),
+        ring: motion.ring ? +motion.ring.material.opacity.toFixed(2) : 0,
+        dev: { switcher: dev.switcher, lookAt: dev.lookAt, selfie: dev.selfie },
+        heads: look.rigs.map(function (r) { return +r.w.toFixed(2); }),
+        noticed: look.engaged,
         figure: null,
       };
       var holder = $('modelHolder');

@@ -152,16 +152,16 @@ async function updateFigures(ctx, exhibits) {
   catch (err) { look.done(); toast('Could not read the repo’s gallery: ' + explain(err), 'err', 8000); return; }
   look.done();
   if (!changes.length) { toast('Every 3D figure already matches the repo.', 'ok'); return; }
-  const verb = { added: 'New figure', changed: 'Replaced', removed: 'Figure removed' };
+  const verb = { added: 'New figure', changed: 'Replaced', removed: 'Figure removed', shadow: 'New shadow' };
   const ok = await dialog({
     title: `${changes.length} figure${changes.length === 1 ? '' : 's'} to update`,
     wide: true,
     build: (body) => body.append(
-      h('p', 'These exhibits have a different 3D figure in the repo. Updating brings the file in with the repo’s ' +
-        'height, anchor and animation settings — a new figure’s old placement would not fit it. Labels, video, ' +
-        'photo and map pin stay as they are.'),
+      h('p', 'These exhibits have a different 3D figure, or a newly baked floor shadow, in the repo. Updating brings ' +
+        'the file in with the repo’s height, anchor, animation and shadow settings — a new figure’s old placement ' +
+        'would not fit it. A new shadow on its own changes only the shadow. Labels, video, photo and map pin stay as they are.'),
       h('ul.figure-changes', changes.map((c) => h('li', h('strong', c.name), ' — ',
-        verb[c.change], c.fileName ? h('span.faint', ' · ' + c.fileName + ' · ' + bytes(c.file.size)) : null)))),
+        verb[c.change], c.fileName && c.file ? h('span.faint', ' · ' + c.fileName + ' · ' + bytes(c.file.size)) : null)))),
     buttons: [{ label: 'Cancel', value: false }, { label: 'Update', kind: 'primary', value: true }],
   });
   if (!ok) return;

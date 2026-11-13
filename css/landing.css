@@ -1,6 +1,8 @@
 /*
- * The landing page: the guide's front door. Gallery wall text rather than an
- * app screen - a serif headline, numbered doors, gold hairlines.
+ * The landing page: the guide's front door, composed like the approved
+ * splash_screen (design/screens/splash_screen in the Kotlin app): a fresco
+ * falling away into the dark, the name set in serif in the middle, the two
+ * ways in at the thumb, the partners at the foot.
  */
 .landing {
   position: fixed;
@@ -8,86 +10,104 @@
   z-index: 900;                 /* over the guide, under the splash */
   display: flex;
   flex-direction: column;
-  gap: 28px;
-  padding: calc(24px + var(--safe-t, 0px)) 24px calc(20px + var(--safe-b, 0px));
+  align-items: center;
+  padding: calc(16px + var(--safe-t, 0px)) 20px calc(20px + var(--safe-b, 0px));
   overflow-y: auto;
-  background:
-    radial-gradient(120% 70% at 85% 0%, rgba(224, 103, 58, 0.18), transparent 60%),
-    radial-gradient(90% 60% at 0% 100%, rgba(201, 162, 39, 0.10), transparent 60%),
-    var(--c-bg);
+  background: var(--c-bg);
   color: var(--c-text);
   font-family: var(--font-sans);
+  text-align: center;
   transition: opacity var(--d-slow) var(--ease-museum), transform var(--d-slow) var(--ease-museum);
 }
 .landing.ld-leaving { opacity: 0; transform: scale(1.03); pointer-events: none; }
 
-.ld-grain {
-  position: fixed; inset: 0; pointer-events: none; opacity: 0.06;
-  background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='160' height='160'%3E%3Cfilter id='n'%3E%3CfeTurbulence baseFrequency='.9' numOctaves='2'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23n)'/%3E%3C/svg%3E");
+/* A Sigiriya fresco behind the top half, dissolving into the canvas colour. */
+.ld-backdrop {
+  position: fixed;
+  inset: 0 0 auto 0;
+  height: 62vh;
+  pointer-events: none;
+  background:
+    linear-gradient(180deg, rgba(20, 17, 16, 0.35) 0%, rgba(20, 17, 16, 0.55) 45%, var(--c-bg) 100%),
+    radial-gradient(80% 60% at 50% 30%, rgba(224, 103, 58, 0.16), transparent 70%),
+    url("../assets/content/ex05-the-apsara-with-the-red-lily-target.jpg") center 30% / cover no-repeat;
+  filter: saturate(0.9);
 }
 
-.ld-top { display: flex; align-items: center; gap: 12px; }
-.ld-mark { width: 40px; height: 40px; object-fit: contain; }
+.ld-top, .ld-hero, .ld-actions, .ld-foot { position: relative; width: 100%; max-width: 440px; }
+
+.ld-top { display: flex; align-items: center; justify-content: space-between; }
+/* IBN's mark, the version drawn for dark grounds, on a disc of HUD glass so
+   the fresco behind it never swallows the white orbit. */
+.ld-mark {
+  width: 52px; height: 52px; border-radius: 50%;
+  display: inline-flex; align-items: center; justify-content: center;
+  background: var(--c-glass-chip);
+  border: 1px solid var(--c-hairline);
+  backdrop-filter: var(--blur-hud); -webkit-backdrop-filter: var(--blur-hud);
+}
+.ld-mark img { width: 64px; height: 64px; margin: -6px; }
+.ld-chip {
+  display: inline-flex; align-items: center; gap: 8px;
+  height: 32px; padding: 0 14px;
+  border: 1px solid var(--c-hairline);
+  border-radius: var(--r-pill);
+  background: var(--c-glass-chip);
+  backdrop-filter: var(--blur-hud); -webkit-backdrop-filter: var(--blur-hud);
+  font-size: 11px; font-weight: 700; letter-spacing: 0.14em; text-transform: uppercase;
+  color: var(--c-amber);
+}
+.ld-dot { width: 6px; height: 6px; border-radius: 50%; background: var(--c-amber); box-shadow: 0 0 8px var(--c-amber); }
+
+.ld-hero { margin: auto 0 0; padding-top: 28vh; }
 .ld-eyebrow {
-  font-size: 11px; letter-spacing: 0.28em; text-transform: uppercase;
-  color: var(--c-text-2);
-  padding-left: 12px; border-left: 1px solid var(--c-hairline);
-}
-
-.ld-hero { margin-top: auto; max-width: 560px; }
-.ld-no {
-  margin: 0 0 14px; font-size: 12px; letter-spacing: 0.2em; text-transform: uppercase;
-  color: var(--c-gold);
+  margin: 0 0 12px;
+  font-size: 11px; font-weight: 700; letter-spacing: 0.14em; text-transform: uppercase;
+  color: var(--c-amber);
 }
 .ld-title {
-  margin: 0; font-family: var(--font-serif); font-weight: 400;
-  font-size: clamp(34px, 9vw, 60px); line-height: 1.05; letter-spacing: -0.01em;
+  margin: 0;
+  font-family: var(--font-serif); font-weight: 600;
+  font-size: clamp(32px, 9vw, 44px); line-height: 1.12; letter-spacing: -0.01em;
 }
-.ld-title em { font-style: italic; color: var(--c-terracotta-lt); }
-.ld-sub { margin: 16px 0 0; color: var(--c-text-2); font-size: 15px; line-height: 1.55; max-width: 42ch; }
+.ld-subtitle {
+  margin: 6px 0 0;
+  font-family: var(--font-serif); font-style: italic; font-weight: 500;
+  font-size: 20px; color: var(--c-terracotta-lt);
+}
+.ld-scripts {
+  margin: 14px 0 0;
+  display: flex; flex-wrap: wrap; justify-content: center; align-items: center; gap: 8px;
+  font-size: 13px; line-height: 1.9; color: var(--c-amber);
+}
+.ld-star { color: var(--c-gold); font-size: 10px; }
+.ld-sub {
+  margin: 16px auto 0; max-width: 34ch;
+  color: var(--c-text-2); font-size: 15px; line-height: 1.6;
+}
 
-.ld-doors { display: grid; gap: 10px; max-width: 560px; }
-.ld-door {
-  position: relative;
-  display: grid; grid-template-columns: 40px 1fr auto; align-items: center; gap: 14px;
-  padding: 16px 18px;
-  border: 1px solid var(--c-hairline);
-  color: var(--c-text); text-decoration: none;
-  background: linear-gradient(90deg, rgba(201, 162, 39, 0.12), transparent) no-repeat;
-  background-size: 0% 100%;
-  transition: background-size var(--d-base) var(--ease-museum), border-color var(--d-fast);
-}
-.ld-door:hover, .ld-door:focus-visible { background-size: 100% 100%; border-color: var(--c-gold); outline: none; }
-.ld-door:active { box-shadow: inset 0 0 0 1px var(--c-gold); }
-.ld-door-primary {
-  background-color: var(--c-terracotta); border-color: var(--c-terracotta);
-  clip-path: polygon(0 0, calc(100% - 12px) 0, 100% 12px, 100% 100%, 0 100%);
-}
-.ld-door-primary:hover, .ld-door-primary:focus-visible { border-color: var(--c-terracotta-lt); }
-.ld-door-no { font-family: var(--font-serif); font-size: 22px; color: var(--c-gold); text-align: center; }
-.ld-door-primary .ld-door-no { color: #fff; opacity: 0.85; }
-.ld-door-text b {
-  display: block; font-size: 14px; letter-spacing: 0.14em; text-transform: uppercase; font-weight: 700;
-}
-.ld-door-text small { display: block; margin-top: 3px; font-size: 13px; color: var(--c-text-2); }
-.ld-door-primary .ld-door-text small { color: rgba(255, 255, 255, 0.82); }
-.ld-arrow { font-size: 20px; transition: transform var(--d-base) var(--ease-museum); }
-.ld-door:hover .ld-arrow, .ld-door:focus-visible .ld-arrow { transform: translateX(5px); }
+.ld-actions { display: grid; gap: 12px; margin-top: 28px; }
 
 .ld-foot {
-  display: flex; align-items: center; gap: 16px; flex-wrap: wrap;
-  padding-top: 16px; border-top: 1px solid var(--c-hairline-soft);
+  display: flex; align-items: center; gap: 10px;
+  margin-top: 28px; padding-top: 16px;
+  border-top: 1px solid var(--c-hairline-soft);
 }
-.ld-foot img {
-  height: 36px; width: auto; padding: 5px 8px; box-sizing: content-box;
-  background: #f5ede5; border-radius: 2px;    /* the partners' marks are drawn for paper */
+/* The partners' marks are drawn for paper, so they sit on a light plate. */
+.ld-plate {
+  display: inline-flex; align-items: center; justify-content: center;
+  height: 44px; padding: 6px 10px;
+  border-radius: 10px;
+  background: #F5EDE5;
 }
+.ld-plate img { height: 32px; width: auto; display: block; }
 .ld-staff {
-  margin-left: auto; color: var(--c-text-3); font-size: 13px; font-family: var(--font-serif);
-  text-decoration: underline; text-underline-offset: 3px;
+  margin-left: auto; min-height: 44px; display: inline-flex; align-items: center;
+  color: var(--c-text-2); font-size: 14px; font-weight: 500;
+  text-decoration: underline; text-underline-offset: 4px; text-decoration-color: var(--c-hairline);
 }
 .ld-staff:hover { color: var(--c-text); }
 
 @media (prefers-reduced-motion: reduce) {
-  .landing, .ld-door, .ld-arrow { transition: none; }
+  .landing { transition: none; }
 }

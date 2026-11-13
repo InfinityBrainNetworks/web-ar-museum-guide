@@ -314,10 +314,22 @@
     }
     card.appendChild(thumb);
 
+    // Under the picture, as in the approved home_explore cards: the name in
+    // serif, then the exhibit's number in small sans.
+    var text = document.createElement('div');
+    text.className = 'exhibit-text';
     var title = document.createElement('h3');
     title.textContent = (picked && picked.detail.title) || ex.name;
     if (picked) title.setAttribute('lang', picked.code);
-    card.appendChild(title);
+    text.appendChild(title);
+    var number = /^([^·]+?)\s*·/.exec(ex.name || '');
+    if (number) {
+      var meta = document.createElement('span');
+      meta.className = 'exhibit-meta';
+      meta.textContent = number[1];
+      text.appendChild(meta);
+    }
+    card.appendChild(text);
 
     card.addEventListener('click', function () { go('exhibit', ex); });
     return card;

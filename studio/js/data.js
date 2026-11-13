@@ -216,6 +216,8 @@ export const SITE_DEFAULTS = {
   languages: [{ code: 'en', name: 'English', native: 'English' }],
   features: { photobooth: true, feedback: true },
   photobooth: { enabled: false, autoApprove: false, title: 'Our photo wall', note: '' },
+  // Development features (js/config.js, dev): on until an admin turns them off.
+  dev: { enabled: true, switcher: true, lookAt: true, selfie: true },
 };
 
 export async function getSite() {
@@ -225,6 +227,7 @@ export async function getSite() {
     ...SITE_DEFAULTS, ...data,
     features: { ...SITE_DEFAULTS.features, ...(data.features || {}) },
     photobooth: { ...SITE_DEFAULTS.photobooth, ...(data.photobooth || {}) },
+    dev: { ...SITE_DEFAULTS.dev, ...(data.dev || {}) },
   };
 }
 

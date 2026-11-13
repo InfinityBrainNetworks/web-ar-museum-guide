@@ -249,6 +249,24 @@ test('an admin saves a small adjustment and it goes live by itself, no Publish n
 });
 
 test('a shadow built from shapes and a picture in the floor editor is the one the guide gets', async () => {
+  // She arrived with her prebuilt shadow (tools/bake-shadows.mjs), uploaded into
+  // Storage beside her figure by the import.
+  const doc = `http://127.0.0.1:8080/v1/projects/${PROJECT}/databases/(default)/documents/exhibits/${QUEEN}`;
+  const auth = { Authorization: 'Bearer owner', 'Content-Type': 'application/json' };
+  const imported = (await (await fetch(doc, { headers: auth })).json()).fields.model.mapValue.fields;
+  const baked = imported.shadows.arrayValue.values.map((v) => v.mapValue.fields);
+  assert.equal(baked.length, 1, 'one baked shadow picture');
+  assert.equal(baked[0].s.stringValue, 'image');
+  assert.match(baked[0].src.stringValue, /127\.0\.0\.1:9199\/.*shadow-0-[0-9a-f]+\.png/, 'served from Storage, not the repo');
+  assert.equal(imported.shadowFollow.booleanValue, true, 'it turns and scales with her');
+  assert.ok(imported.repoSig && imported.repoSig.stringValue, 'and remembers which bake it was');
+
+  // From here she is built a shadow by hand, starting from the automatic circle.
+  await fetch(doc + '?updateMask.fieldPaths=model.shadows', {
+    method: 'PATCH', headers: auth,
+    body: JSON.stringify({ fields: { model: { mapValue: { fields: { shadows: { arrayValue: {} } } } } } }),
+  });
+
   const page = await studio('owner@gmail.com', '#/floor/' + QUEEN);
   await until(page, () => !!(window.__stage && window.__stage.holder), { timeout: 60000, what: 'the queen in the floor editor' });
   const auto = await page.evaluate(() => window.__stage.autoBlob());

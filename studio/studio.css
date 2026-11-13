@@ -531,3 +531,6 @@ input.num { font-variant-numeric: tabular-nums; padding: 7px 8px; }
 .logo-plate { height: 48px; border-radius: 10px; background: rgba(255, 252, 247, 0.94); display: flex; align-items: center; justify-content: center; padding: 6px; }
 .logo-plate img { max-height: 100%; max-width: 100%; object-fit: contain; }
 @media (max-width: 560px) { .logo-row { grid-template-columns: 72px minmax(0, 1fr); } .logo-row > .row { grid-column: 1 / -1; justify-content: flex-end; } }
+
+/* A development feature whose master switch is off: shown, but plainly not in force. */
+.toggle.muted { opacity: 0.5; }

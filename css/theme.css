@@ -40,6 +40,18 @@
   --c-hairline:      rgba(201, 162, 39, 0.30);
   --c-hairline-soft: rgba(201, 162, 39, 0.15);
   --c-glass:         rgba(20, 17, 16, 0.72);
+  --c-glass-chip:    rgba(31, 26, 23, 0.85);   /* status pills over the camera */
+
+  /* ---- Shape tokens (design/DESIGN.md, "Shapes") ----
+     One vocabulary for every screen, browse and AR alike: controls 12, cards 16,
+     sheets 24 on the top shoulders, chips and status pills fully round. */
+  --r-control: 12px;
+  --r-card:    16px;
+  --r-sheet:   24px;
+  --r-pill:    9999px;
+  --h-control: 56px;                 /* primary and secondary buttons, inputs */
+  --blur-hud:  blur(20px);           /* Layer 3: AR HUD glass */
+  --shadow-2:  0 12px 32px -4px rgba(10, 8, 7, 0.7);
 
   /* ---- Motion tokens ---- */
   --ease-museum: cubic-bezier(0.22, 1, 0.36, 1);   /* expo-out: settles, never overshoots */

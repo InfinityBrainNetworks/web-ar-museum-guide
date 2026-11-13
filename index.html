@@ -2,10 +2,10 @@
 <html lang="en">
 <head>
 <meta charset="utf-8">
-<meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no, viewport-fit=cover">
+<meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no, viewport-fit=cover, interactive-widget=resizes-content">
 <meta name="theme-color" content="#141110">
 <meta name="description" content="Web AR museum guide - scans an artwork, plays its video or picture over it, reads out its label in your language, then places a related 3D object on the floor.">
-<title>Web AR Museum Guide</title>
+<title>Re-imagining Antiquity: AR Museum Guide</title>
 
 <link rel="icon" href="./assets/icons/icon.svg" type="image/svg+xml">
 <link rel="apple-touch-icon" href="./assets/icons/icon-192.png">
@@ -56,31 +56,31 @@
 <!-- 0. Landing: the front door. A plain visit starts here; a QR code or
         any link carrying a query or a hash goes straight to the guide. -->
 <main id="landing" class="landing" aria-label="Welcome">
-  <div class="ld-grain" aria-hidden="true"></div>
+  <div class="ld-backdrop" aria-hidden="true"></div>
   <header class="ld-top">
-    <img class="ld-mark" src="./assets/logos/ibn.png" alt="IBN">
-    <span class="ld-eyebrow">AR Museum Guide</span>
+    <span class="ld-mark"><img src="./assets/logos/ibn-on-dark.svg" alt="IBN" width="52" height="52"></span>
+    <span class="ld-chip"><span class="ld-dot" aria-hidden="true"></span>Web AR</span>
   </header>
   <section class="ld-hero">
-    <p class="ld-no">No. 01 &mdash; Welcome</p>
-    <h1 class="ld-title">Every painting<br>has a story.<br><em>Point, and it answers.</em></h1>
-    <p class="ld-sub">Aim your phone at an artwork to hear it in your own language, then bring its figures into the room with you.</p>
+    <p class="ld-eyebrow">National Museum of Colombo</p>
+    <h1 class="ld-title">Re-imagining Antiquity</h1>
+    <p class="ld-subtitle">AR Museum Guide</p>
+    <p class="ld-scripts"><span lang="si">කෞතුකාගාර මාර්ගෝපදේශය</span><span class="ld-star" aria-hidden="true">&#10022;</span><span lang="ta">அருங்காட்சியக வழிகாட்டி</span></p>
+    <p class="ld-sub">Point your phone at a painting to hear its story in your own language, then bring its figures into the room with you.</p>
   </section>
-  <nav class="ld-doors">
-    <a id="ldTour" class="ld-door ld-door-primary" href="#tour">
-      <span class="ld-door-no">I</span>
-      <span class="ld-door-text"><b>Begin the tour</b><small>Scan the artworks around you</small></span>
-      <span class="ld-arrow" aria-hidden="true">&rarr;</span>
+  <nav class="ld-actions">
+    <a id="ldTour" class="btn btn-primary btn-block" href="#tour">
+      <span>Begin the tour</span>
+      <svg class="btn-trail" viewBox="0 0 24 24" aria-hidden="true"><use href="#i-arrow"></use></svg>
     </a>
-    <a class="ld-door" href="./photobooth/">
-      <span class="ld-door-no">II</span>
-      <span class="ld-door-text"><b>Visitor gallery</b><small>Photos taken with the figures</small></span>
-      <span class="ld-arrow" aria-hidden="true">&rarr;</span>
+    <a class="btn btn-ghost btn-block" href="./photobooth/">
+      <svg viewBox="0 0 24 24" aria-hidden="true"><use href="#i-wall"></use></svg>
+      <span>Visitor gallery</span>
     </a>
   </nav>
   <footer class="ld-foot">
-    <img src="./assets/logos/national-museum-colombo.png" alt="National Museum Colombo">
-    <img src="./assets/logos/sliit-creative-computing.png" alt="SLIIT Creative Computing">
+    <span class="ld-plate"><img src="./assets/logos/national-museum-colombo.png" alt="National Museum Colombo"></span>
+    <span class="ld-plate"><img src="./assets/logos/sliit-creative-computing.png" alt="SLIIT Creative Computing"></span>
     <a class="ld-staff" href="./studio/">Staff sign-in</a>
   </footer>
 </main>
@@ -112,8 +112,8 @@
         <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3l7.5 4.2v8.6L12 20l-7.5-4.2V7.2z"/><path d="M4.5 7.2L12 11.5l7.5-4.3M12 11.5V20"/></svg>
       </div>
     </div>
-    <div class="sp-eyebrow">Museum Guide</div>
-    <h1 class="sp-name">IBN AR Museum</h1>
+    <div class="sp-eyebrow">AR Museum Guide</div>
+    <h1 class="sp-name">Re-imagining Antiquity</h1>
     <div class="sp-scripts" lang="si">
       <span class="si">කෞතුකාගාර මාර්ගෝපදේශය</span>
       <span class="star" aria-hidden="true">✦</span>
@@ -293,22 +293,29 @@
 <!-- 6. Status chip -->
 <div id="statusChip" class="status-chip hidden"><span class="dot"></span><span id="statusText">Tracking</span></div>
 
+<!-- Development: turn the camera round for a selfie with the figure (js/selfie.js). -->
+<button id="selfieBtn" class="hud-round selfie-btn hidden" type="button" aria-label="Selfie with the figure">
+  <svg viewBox="0 0 24 24" aria-hidden="true"><use href="#i-selfie"></use></svg>
+</button>
+<!-- Development: every exhibit's figure, to swap the one on the floor (js/app.js, switchFigure). -->
+<nav id="figureStrip" class="figure-strip hidden" aria-label="Choose a figure"></nav>
+
 <!-- 7. Bottom action bar. Which buttons show is entirely a function of the
         current scene — see applyModeUI() in js/app.js. -->
 <div id="actionBar" class="action-bar hidden">
   <button id="backBtn" class="btn btn-ghost btn-sm hidden" type="button">
-    <span aria-hidden="true">↩</span><span data-i18n="btn.back">Back to artwork</span>
+    <svg viewBox="0 0 24 24" aria-hidden="true"><use href="#i-back"></use></svg><span data-i18n="btn.back">Back to artwork</span>
   </button>
   <!-- Details is the primary action once an artwork has been recognised: it is
        what the visitor came for, and the only one every exhibit has. -->
   <button id="detailsBtn" class="btn btn-primary btn-wide hidden" type="button">
-    <span class="btn-icon" aria-hidden="true">📖</span><span data-i18n="btn.details">More details</span>
+    <svg viewBox="0 0 24 24" aria-hidden="true"><use href="#i-book"></use></svg><span data-i18n="btn.details">More details</span>
   </button>
   <button id="arBtn" class="btn btn-ghost btn-wide hidden" type="button">
-    <span class="btn-icon" aria-hidden="true">🧊</span><span data-i18n="btn.ar">View in 3D</span>
+    <svg viewBox="0 0 24 24" aria-hidden="true"><use href="#i-ar"></use></svg><span data-i18n="btn.ar">View in 3D</span>
   </button>
   <button id="placeBtn" class="btn btn-primary btn-wide hidden" type="button">
-    <span class="btn-icon" aria-hidden="true">🗿</span><span id="placeBtnLabel" data-i18n="btn.place">Place on the floor</span>
+    <svg viewBox="0 0 24 24" aria-hidden="true"><use href="#i-place"></use></svg><span id="placeBtnLabel" data-i18n="btn.place">Place on the floor</span>
   </button>
   <button id="moveBtn" class="btn btn-ghost btn-sm hidden" type="button" data-i18n="btn.move">Move</button>
   <button id="shotBtn" class="shutter hidden" type="button" data-i18n-label="btn.photo" aria-label="Take a photo">
@@ -333,7 +340,7 @@
          switched it on, and nothing leaves the phone until the visitor ticks
          the box and presses Share. js/community.js does the sending. -->
     <button id="photoShare" class="btn btn-ghost photo-share hidden" type="button">
-      <svg viewBox="0 0 24 24" aria-hidden="true"><use href="#i-camera"></use></svg>
+      <svg viewBox="0 0 24 24" aria-hidden="true"><use href="#i-wall"></use></svg>
       <span data-i18n="photo.share">Share to the museum's photo wall</span>
     </button>
     <div id="photoConsent" class="photo-consent hidden">
@@ -364,7 +371,7 @@
     <header class="details-head">
       <div class="details-grab" aria-hidden="true"></div>
       <h2 id="detailsTitle"></h2>
-      <button id="detailsClose" class="btn btn-sm btn-ghost details-x" type="button" data-i18n-label="btn.close" aria-label="Close">✕</button>
+      <button id="detailsClose" class="btn btn-sm btn-ghost details-x" type="button" data-i18n-label="btn.close" aria-label="Close"><svg viewBox="0 0 24 24" aria-hidden="true"><use href="#i-close"></use></svg></button>
     </header>
 
     <!-- Language lives inside the sheet as well as on the start screen: this is
@@ -377,7 +384,7 @@
 
     <footer class="details-foot">
       <button id="detailsPlay" class="btn btn-primary details-play hidden" type="button">
-        <span class="btn-icon" aria-hidden="true">▶</span><span id="detailsPlayLabel" data-i18n="details.listen">Listen</span>
+        <svg viewBox="0 0 24 24" aria-hidden="true"><use href="#i-play"></use></svg><span id="detailsPlayLabel" data-i18n="details.listen">Listen</span>
       </button>
       <div id="detailsProgress" class="details-progress hidden"><div id="detailsProgressFill"></div></div>
       <audio id="detailsAudio" preload="none"></audio>
@@ -417,7 +424,7 @@
 
 <!-- 11. Debug / log window -->
 <button id="logToggle" class="log-toggle" type="button" aria-label="Open debug log">
-  <span>🐞</span><span id="logBadge" class="log-badge hidden">0</span>
+  <svg viewBox="0 0 24 24" width="20" height="20" aria-hidden="true"><use href="#i-bug"></use></svg><span id="logBadge" class="log-badge hidden">0</span>
 </button>
 
 <section id="logPanel" class="log-panel hidden" aria-hidden="true">
@@ -542,6 +549,30 @@
     <g id="i-link" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">
       <path d="M14 4h6v6M20 4l-9 9M18 14v4.5A1.5 1.5 0 0116.5 20h-11A1.5 1.5 0 014 18.5v-11A1.5 1.5 0 015.5 6H10"/>
     </g>
+    <g id="i-arrow" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+      <path d="M5 12h14M13 6l6 6-6 6"/>
+    </g>
+    <g id="i-book" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">
+      <path d="M12 6.5C10.3 5.2 7.8 4.5 4 4.5v13c3.8 0 6.3.7 8 2 1.7-1.3 4.2-2 8-2v-13c-3.8 0-6.3.7-8 2zM12 6.5v13"/>
+    </g>
+    <g id="i-place" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">
+      <path d="M12 3.5v9"/><circle cx="12" cy="6" r="2.5"/><ellipse cx="12" cy="16.5" rx="8" ry="3.5"/>
+    </g>
+    <g id="i-play" fill="currentColor" stroke="none">
+      <path d="M8 5.5v13a1 1 0 001.5.86l10.5-6.5a1 1 0 000-1.72L9.5 4.64A1 1 0 008 5.5z"/>
+    </g>
+    <g id="i-pause" fill="currentColor" stroke="none">
+      <rect x="6.5" y="5" width="4" height="14" rx="1.2"/><rect x="13.5" y="5" width="4" height="14" rx="1.2"/>
+    </g>
+    <g id="i-share" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">
+      <path d="M12 15V4M7.5 8.5L12 4l4.5 4.5M5 13v5.5A1.5 1.5 0 006.5 20h11a1.5 1.5 0 001.5-1.5V13"/>
+    </g>
+    <g id="i-selfie" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">
+      <path d="M4 8.5A2.5 2.5 0 016.5 6h1.8l1.4-2h4.6l1.4 2h1.8A2.5 2.5 0 0120 8.5v9a2.5 2.5 0 01-2.5 2.5h-11A2.5 2.5 0 014 17.5z"/><path d="M9 13a3 3 0 015.2-2M15 13a3 3 0 01-5.2 2"/><path d="M14.4 9.2l-.2 1.8 1.8.2M9.6 16.8l.2-1.8-1.8-.2"/>
+    </g>
+    <g id="i-wall" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">
+      <rect x="3" y="4" width="8" height="7" rx="1.5"/><rect x="13" y="4" width="8" height="10" rx="1.5"/><rect x="3" y="13" width="8" height="7" rx="1.5"/><rect x="13" y="16" width="8" height="4" rx="1.5"/>
+    </g>
     <!-- IBN's mark, drawn in its own 80 80 344 344 box. The orbit takes
          currentColor (white on our dark ground); the six nodes are IBN's
          colours and never change. Same drawing as the splash. -->
@@ -571,13 +602,17 @@
 <!-- Asked before anything else, because every word after this depends on the
      answer, and asked at all because a museum cannot know who walked in.
      Deliberately OUTSIDE #overlay: it is a browse screen, never AR chrome. -->
-<section id="langScreen" class="screen hidden">
-  <div class="intro-card lang-card">
-    <p class="eyebrow" data-i18n="app.eyebrow">Web AR</p>
-    <h1 data-i18n="app.name">Museum Guide</h1>
-    <p class="lang-title" data-i18n="lang.title">Choose your language</p>
-    <div id="langList" class="lang-list"></div>
-    <button id="langGo" class="btn btn-primary btn-lg" type="button" data-i18n="lang.continue">Continue</button>
+<section id="langScreen" class="screen lang-screen hidden">
+  <div class="lang-card">
+    <header class="lang-head">
+      <img class="lang-mark" src="./assets/logos/ibn-on-dark.svg" alt="" width="28" height="28">
+      <span class="lang-brand">Re-imagining Antiquity</span>
+    </header>
+    <p class="pill-eyebrow"><span class="dot" aria-hidden="true"></span><span data-i18n="lang.title">Choose your language</span></p>
+    <h1 class="lang-greet"><span>Ayubowan</span> <span lang="si">ආයුබෝවන්</span> <span lang="ta">வணக்கம்</span></h1>
+    <p class="lang-lead" data-i18n="lang.lead">Choose the language for the guide’s narration, labels and exhibit stories.</p>
+    <div id="langList" class="lang-list" role="radiogroup"></div>
+    <button id="langGo" class="btn btn-primary btn-block" type="button"><span data-i18n="lang.continue">Continue</span><svg class="btn-trail" viewBox="0 0 24 24" aria-hidden="true"><use href="#i-arrow"></use></svg></button>
     <p class="intro-hint" data-i18n="lang.sub">You can change this at any time.</p>
   </div>
 </section>
@@ -613,7 +648,7 @@
     <button id="shellBack" class="icon-btn hidden" type="button" data-i18n-label="btn.back2" aria-label="Back">
       <svg viewBox="0 0 24 24" aria-hidden="true"><use href="#i-back"></use></svg>
     </button>
-    <span id="shellTitle" class="shell-wordmark" data-i18n="app.name">Museum Guide</span>
+    <span id="shellTitle" class="shell-wordmark" data-i18n="app.name">Re-imagining Antiquity</span>
     <!-- The rest of the gallery downloading behind Explore. Tap for details. -->
     <button id="syncPill" class="sync-pill hidden" type="button" data-i18n-label="sync.title" aria-label="Downloading the gallery">
       <svg viewBox="0 0 24 24" aria-hidden="true"><use href="#i-download"></use></svg>
@@ -754,7 +789,8 @@
         <div class="about-card">
           <div class="about-hero">
             <span class="about-eyebrow" data-i18n="about.eyebrow">Augmented reality guide</span>
-            <strong class="about-name">IBN AR Museum</strong>
+            <strong class="about-name">Re-imagining Antiquity</strong>
+            <span class="about-tag">AR Museum Guide</span>
           </div>
           <p class="about-body" data-i18n="about.body">An augmented reality guide for the museum: point your phone at an artwork and it answers, in your own language.</p>
           <p class="settings-about" id="settingsAbout"></p>
@@ -884,6 +920,8 @@
 </div>
 
 <script src="./js/capture.js"></script>
+<!-- Development: the front camera, with a figure beside you. -->
+<script src="./js/selfie.js"></script>
 <script src="./js/app.js"></script>
 <!-- The browse half. Reads the exhibits app.js has already loaded. -->
 <script src="./js/shell.js"></script>

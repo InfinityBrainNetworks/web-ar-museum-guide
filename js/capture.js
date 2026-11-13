@@ -399,6 +399,43 @@ window.ARCapture = (function () {
     reloadLogos: function () { logos = loadLogos(); return logos; },
 
     /**
+     * A picture from layers someone else drew - the selfie camera and its
+     * figure (js/selfie.js) - with the same size, logo strip and file type as
+     * every other photo. Each layer is { source, width, height, mirror }, drawn
+     * to cover the frame, first at the bottom. The first is taken to be the
+     * camera, the second the figure, for the photo sheet's notes.
+     */
+    compose: function (layers) {
+      var size = outputSize();
+      var W = size.width, H = size.height;
+      var out = document.createElement('canvas');
+      out.width = W;
+      out.height = H;
+      var ctx = out.getContext('2d');
+      ctx.fillStyle = '#0b0d12';
+      ctx.fillRect(0, 0, W, H);
+      (layers || []).forEach(function (l) {
+        if (!l || !l.source || !l.width || !l.height) return;
+        ctx.save();
+        if (l.mirror) { ctx.translate(W, 0); ctx.scale(-1, 1); }
+        drawCover(ctx, l.source, l.width, l.height, W, H);
+        ctx.restore();
+      });
+      return Promise.resolve(logos)
+        .then(function (slots) { drawLogoStrip(ctx, W, H, slots); })
+        .then(function () {
+          var photo = api.photo || {};
+          return new Promise(function (resolve, reject) {
+            out.toBlob(function (blob) {
+              if (!blob) { reject(new Error('the canvas produced no image')); return; }
+              resolve({ blob: blob, width: W, height: H,
+                        hasFeed: !!(layers && layers[0]), hasLayer: !!(layers && layers[1]) });
+            }, photo.format || 'image/jpeg', photo.quality || 0.92);
+          });
+        });
+    },
+
+    /**
      * Take a picture.
      *
      * Outside WebXR everything needed is already to hand, so the shot is taken

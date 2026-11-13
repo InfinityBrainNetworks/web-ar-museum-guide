@@ -288,6 +288,24 @@ window.AR_CONFIG = {
     warmupTolerance: -1,
   },
 
+  // Development features: showcase tools that are on until an admin switches
+  // them off in the Studio (Settings > Development features). With a cloud
+  // project the Studio's switches win, read live on each visit; without one,
+  // these are the answer. ?dev=0 or ?dev=1 on the URL overrides both, for
+  // testing on one phone.
+  dev: {
+    enabled: true,
+    // In floor AR, a strip of every exhibit's figure: tap one to swap the
+    // figure standing on the floor, for a photo with each of them.
+    switcher: true,
+    // A figure turns its head (and, if you walk round it, its body) towards a
+    // visitor who comes within reach, as if about to speak to them.
+    lookAt: true,
+    // Turn the camera round: the front camera, with the figure standing
+    // beside the visitor, for a selfie (js/selfie.js).
+    selfie: true,
+  },
+
   ui: {
     maxLogEntries: 600,
     autoOpenLogOnError: false,

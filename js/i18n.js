@@ -33,11 +33,12 @@
    */
   var STRINGS = {
     en: {
-      'app.name': 'Museum Guide',
+      'app.name': 'Re-imagining Antiquity',
       'app.eyebrow': 'Web AR',
 
       'lang.title': 'Choose your language',
       'lang.sub': 'You can change this at any time.',
+      'lang.lead': 'Choose the language for the guide’s narration, labels and exhibit stories.',
       'lang.continue': 'Continue',
       'lang.change': 'Language',
 
@@ -215,11 +216,12 @@
     },
 
     si: {
-      'app.name': 'කෞතුකාගාර මාර්ගෝපදේශය',
+      'app.name': 'Re-imagining Antiquity',
       'app.eyebrow': 'වෙබ් AR',
 
       'lang.title': 'ඔබේ භාෂාව තෝරන්න',
       'lang.sub': 'ඔබට ඕනෑම වේලාවක මෙය වෙනස් කළ හැකිය.',
+      'lang.lead': 'මාර්ගෝපදේශයේ හඬ, ලේබල සහ ප්‍රදර්ශන කතා සඳහා භාෂාව තෝරන්න.',
       'lang.continue': 'ඉදිරියට',
       'lang.change': 'භාෂාව',
 
@@ -397,11 +399,12 @@
     },
 
     ta: {
-      'app.name': 'அருங்காட்சியக வழிகாட்டி',
+      'app.name': 'Re-imagining Antiquity',
       'app.eyebrow': 'வெப் AR',
 
       'lang.title': 'உங்கள் மொழியைத் தேர்ந்தெடுக்கவும்',
       'lang.sub': 'இதை நீங்கள் எப்போது வேண்டுமானாலும் மாற்றலாம்.',
+      'lang.lead': 'வழிகாட்டியின் குரல், குறிப்புகள் மற்றும் கண்காட்சிக் கதைகளுக்கான மொழியைத் தேர்ந்தெடுக்கவும்.',
       'lang.continue': 'தொடரவும்',
       'lang.change': 'மொழி',
 

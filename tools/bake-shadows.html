@@ -1,0 +1,141 @@
+<!doctype html>
+<html><head><meta charset="utf-8"><title>Shadow baker</title></head>
+<body style="margin:0;background:#fff">
+<!--
+  The page half of tools/bake-shadows.mjs: loads one figure and bakes the
+  shadow it would cast on the floor under a soft, high, broad light - the
+  light of a gallery - into a 512 px picture.
+
+  How: the figure is seen from straight above in thin slices of height. Each
+  slice's silhouette is blurred in proportion to how high it hangs (the higher
+  a limb, the softer and fainter its shadow, as under any broad light), and the
+  slices are summed. The lowest slice - the feet and the hem - gives the dark,
+  crisp contact shadow; the body above gives the wide soft one. Repeated over
+  the whole animation and averaged, so the shadow suits every pose the figure
+  passes through, not only the first.
+-->
+<script type="importmap">{"imports":{"three":"/three/build/three.module.js","three/addons/":"/three/examples/jsm/"}}</script>
+<script type="module">
+import * as THREE from 'three';
+import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js';
+
+const SIZE = 512;
+// Height slices in metres, each with how dark its shadow is and how far it
+// blurs (as a fraction of its own height above the floor).
+const BANDS = [
+  [0.00, 0.04, 0.55], [0.04, 0.12, 0.65], [0.12, 0.30, 0.65],
+  [0.30, 0.60, 0.55], [0.60, 1.00, 0.42], [1.00, 1.50, 0.30], [1.50, 3.00, 0.20],
+];
+const SOFTNESS = 0.16;       // blur radius in metres per metre of height
+const CONTACT_BLUR = 0.02;   // metres: the contact shadow stays crisp, not cut out
+
+const renderer = new THREE.WebGLRenderer({ antialias: true, preserveDrawingBuffer: true });
+renderer.setPixelRatio(1);
+renderer.setSize(SIZE, SIZE);
+renderer.setClearColor(0x000000, 1);
+document.body.appendChild(renderer.domElement);
+
+/** White where the figure has something between lo and hi metres up. */
+function bandMaterial(skinned) {
+  return new THREE.ShaderMaterial({
+    uniforms: { lo: { value: 0 }, hi: { value: 1 } },
+    side: THREE.DoubleSide,
+    depthTest: false, depthWrite: false,
+    vertexShader: `
+      #include <common>
+      #include <skinning_pars_vertex>
+      varying float vY;
+      void main() {
+        #include <skinbase_vertex>
+        #include <begin_vertex>
+        #include <skinning_vertex>
+        vec4 world = modelMatrix * vec4(transformed, 1.0);
+        vY = world.y;
+        gl_Position = projectionMatrix * viewMatrix * world;
+      }`,
+    fragmentShader: `
+      uniform float lo; uniform float hi; varying float vY;
+      void main() { if (vY < lo || vY >= hi) discard; gl_FragColor = vec4(1.0); }`,
+  });
+}
+
+window.bake = async function (url, heightMeters, samples) {
+  const gltf = await new GLTFLoader().loadAsync(url);
+  const model = gltf.scene;
+  // Its real height, base centre on the origin - the same frame the guide
+  // stands it up in (js/placement.js, anchor at the base centre).
+  model.updateMatrixWorld(true);
+  let box = new THREE.Box3().setFromObject(model);
+  const size = box.getSize(new THREE.Vector3());
+  const s = heightMeters / (size.y || 1);
+  const holder = new THREE.Group();
+  model.scale.multiplyScalar(s);
+  holder.add(model);
+  holder.updateMatrixWorld(true);
+  box = new THREE.Box3().setFromObject(holder);
+  model.position.x -= (box.min.x + box.max.x) / 2;
+  model.position.z -= (box.min.z + box.max.z) / 2;
+  model.position.y -= box.min.y;
+  holder.updateMatrixWorld(true);
+
+  const scene = new THREE.Scene();
+  scene.add(holder);
+  const mat = bandMaterial();
+  model.traverse((o) => { if (o.isMesh) { o.material = mat; o.frustumCulled = false; } });
+
+  // A square of floor big enough for the widest pose plus its softest edge.
+  const foot = Math.max(size.x, size.z) * s;
+  const span = Math.max(1.4, foot * 1.25 + heightMeters * SOFTNESS * 2.2);
+  const cam = new THREE.OrthographicCamera(-span / 2, span / 2, span / 2, -span / 2, 0.01, 20);
+  cam.position.set(0, 10, 0);
+  cam.up.set(0, 0, -1);           // picture top = away from the visitor (-z), right = +x
+  cam.lookAt(0, 0, 0);
+
+  const mixer = gltf.animations.length ? new THREE.AnimationMixer(model) : null;
+  const duration = mixer ? Math.max(...gltf.animations.map((c) => c.duration)) : 0;
+  if (mixer) gltf.animations.forEach((c) => mixer.clipAction(c).play());
+  const frames = mixer ? samples : 1;
+
+  const acc = new Float32Array(SIZE * SIZE);
+  const work = document.createElement('canvas');
+  work.width = work.height = SIZE;
+  const wctx = work.getContext('2d', { willReadFrequently: true });
+  const pxPerMetre = SIZE / span;
+
+  for (let f = 0; f < frames; f++) {
+    if (mixer) { mixer.setTime(duration * (f + 0.5) / frames); }
+    holder.updateMatrixWorld(true);
+    for (const [lo, hi, weight] of BANDS) {
+      mat.uniforms.lo.value = lo;
+      mat.uniforms.hi.value = hi;
+      renderer.render(scene, cam);
+      const mid = (lo + Math.min(hi, heightMeters)) / 2;
+      const blur = Math.max(CONTACT_BLUR, mid * SOFTNESS) * pxPerMetre;
+      wctx.filter = 'none';
+      wctx.clearRect(0, 0, SIZE, SIZE);
+      wctx.filter = `blur(${blur.toFixed(2)}px)`;
+      wctx.drawImage(renderer.domElement, 0, 0);
+      const px = wctx.getImageData(0, 0, SIZE, SIZE).data;
+      for (let i = 0, j = 0; i < acc.length; i++, j += 4) acc[i] += weight * px[j] / 255 / frames;
+    }
+  }
+
+  // Densities to darkness: 1 - e^(-k·sum) never clips, and keeps the contact
+  // patch the darkest part.
+  let peak = 0;
+  for (let i = 0; i < acc.length; i++) { acc[i] = 1 - Math.exp(-2.4 * acc[i]); if (acc[i] > peak) peak = acc[i]; }
+  const out = document.createElement('canvas');
+  out.width = out.height = SIZE;
+  const octx = out.getContext('2d');
+  const img = octx.createImageData(SIZE, SIZE);
+  const norm = peak > 0 ? 0.88 / peak : 0;
+  for (let i = 0, j = 0; i < acc.length; i++, j += 4) {
+    img.data[j] = img.data[j + 1] = img.data[j + 2] = 0;
+    img.data[j + 3] = Math.round(255 * Math.min(1, acc[i] * norm));
+  }
+  octx.putImageData(img, 0, 0);
+  return { png: out.toDataURL('image/png'), span, frames, peak: +peak.toFixed(3) };
+};
+window.ready = true;
+</script>
+</body></html>

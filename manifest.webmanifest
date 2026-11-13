@@ -1,6 +1,6 @@
 {
-  "name": "IBN AR Museum",
-  "short_name": "AR Museum",
+  "name": "Re-imagining Antiquity: AR Museum Guide",
+  "short_name": "Antiquity AR",
   "description": "Point your phone at an artwork and it answers, in your own language.",
   "start_url": "./",
   "scope": "./",

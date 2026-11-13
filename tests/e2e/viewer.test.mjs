@@ -189,9 +189,14 @@ test('a visitor drags, twists and pinches the figure, and gets real size back', 
 
   // One finger, dragged to the right.
   await touch('touchStart', [[206, 600]]);
-  for (let x = 206; x <= 326; x += 20) { await touch('touchMove', [[x, 600]]); await sleep(16); }
+  for (let x = 206; x <= 326; x += 20) { await touch('touchMove', [[x, 600]]); await sleep(40); }
+  // While a finger is on her, the white ring lies on the floor around her.
+  const ringWhileHeld = await page.evaluate(() => window.ARViewer.inspect().ring);
   await touch('touchEnd', []);
-  const dragged = await page.evaluate(() => window.ARViewer.inspect());
+  assert.ok(ringWhileHeld > 0.2, 'the moving ring should show while she is dragged (opacity ' + ringWhileHeld + ')');
+  // She glides after the finger rather than jumping; wait for her to settle.
+  const dragged = await until(page, () => { const s = window.ARViewer.inspect(); return !s.settling && s; },
+    { what: 'the figure to settle after the drag' });
   assert.ok(dragged.placedAt.x - before.placedAt.x > 0.1,
     `dragging right should move her right (moved ${(dragged.placedAt.x - before.placedAt.x).toFixed(3)} m)`);
 
@@ -203,7 +208,8 @@ test('a visitor drags, twists and pinches the figure, and gets real size back', 
     await sleep(16);
   }
   await touch('touchEnd', []);
-  const pinched = await page.evaluate(() => window.ARViewer.inspect());
+  const pinched = await until(page, () => { const s = window.ARViewer.inspect(); return !s.settling && s; },
+    { what: 'the figure to settle after the pinch' });
   assert.ok(pinched.visitorScale > 1.5, 'pinching out should make her bigger (×' + pinched.visitorScale + ')');
   assert.ok(Math.abs(pinched.faceYaw - dragged.faceYaw) > 0.4, 'twisting should turn her');
   near(pinched.figure.max.y - pinched.figure.min.y, TALL, 0.01, 'her height in her own frame');
@@ -378,5 +384,68 @@ test('no errors in the log on the way through', async () => {
   await placeQueen(page);
   const errors = page.logs.filter((l) => /^(error|pageerror)/.test(l) && !/favicon/.test(l));
   assert.deepEqual(errors, []);
+  await page.close();
+});
+
+// Development features, on by default (js/config.js, dev).
+test('the figure strip swaps the figure in place, and her head can follow the visitor', async () => {
+  const page = await viewer();
+  const before = await placeQueen(page);
+  assert.deepEqual(before.dev, { switcher: true, lookAt: true, selfie: true });
+  const thumbs = await until(page, () => {
+    const strip = document.getElementById('figureStrip');
+    return strip && !strip.classList.contains('hidden') && strip.querySelectorAll('.fig-thumb').length;
+  }, { what: 'the figure strip' });
+  assert.equal(thumbs, 9, 'every exhibit with a figure');
+  assert.ok(before.heads.length >= 1, 'the queen has a head that can turn');
+
+  // Swap to exhibit 4's pair of apsaras; she stands where the queen stood.
+  await page.evaluate(() => document.querySelector('#figureStrip .fig-thumb[data-index="0"]').click());
+  const after = await until(page, () => {
+    const s = window.ARViewer.inspect();
+    return s.exhibit === 'sigiriya-ex04' && s.figure && s.figure.loaded && s.heads.length === 2 && s;
+  }, { timeout: 60000, what: 'the two apsaras to stand in her place' });
+  assert.ok(Math.abs(after.placedAt.x - before.placedAt.x) < 1e-6 && Math.abs(after.placedAt.z - before.placedAt.z) < 1e-6,
+    'the new figure keeps the spot');
+  assert.equal(after.mode, 'placed');
+  await page.close();
+});
+
+test('?dev=0 switches the development features off', async () => {
+  const page = await browser.newPage();
+  await page.setBypassServiceWorker(true);
+  await page.evaluateOnNewDocument(() => {
+    localStorage.setItem('ar-museum-language', 'en');
+    sessionStorage.setItem('ar-museum-splash', '1');
+  });
+  await page.goto(site.url + '?source=bundle&dev=0', { waitUntil: 'domcontentloaded' });
+  await until(page, () => window.ARViewer && window.ARViewer.ready(), { what: 'the viewer to boot' });
+  const s = await placeQueen(page);
+  assert.deepEqual(s.dev, { switcher: false, lookAt: false, selfie: false });
+  assert.ok(await page.evaluate(() => document.getElementById('figureStrip').classList.contains('hidden')));
+  await page.close();
+});
+
+test('selfie mode turns the camera round, stands the figure beside you, and takes a picture', async () => {
+  const page = await viewer();
+  await placeQueen(page);
+  await until(page, () => { const b = document.getElementById('selfieBtn'); return b && !b.classList.contains('hidden'); },
+    { what: 'the selfie button' });
+  await page.evaluate(() => document.getElementById('selfieBtn').click());
+  const state = await until(page, () => { const s = window.ARSelfie.state(); return s.open && s.figure && s; },
+    { timeout: 60000, what: 'the selfie camera and its figure' });
+  assert.ok(state.heads >= 1, 'her head watches the lens');
+  assert.ok(await page.evaluate(() => document.getElementById('exitAR').classList.contains('hidden')),
+    'the AR close button steps aside for the selfie screen');
+
+  await page.evaluate(() => document.querySelector('.selfie-shutter').click());
+  await until(page, () => !document.getElementById('photoSheet').classList.contains('hidden'),
+    { timeout: 20000, what: 'the selfie in the photo sheet' });
+
+  // Back: the photo goes, the selfie screen goes, and the painting's tracker restarts.
+  await page.evaluate(() => document.querySelector('.selfie-close').click());
+  await until(page, () => !window.ARSelfie.state().open && window.ARViewer.inspect().mode === 'scan',
+    { what: 'back to scanning the painting' });
+  assert.ok(await page.evaluate(() => document.getElementById('photoSheet').classList.contains('hidden')));
   await page.close();
 });

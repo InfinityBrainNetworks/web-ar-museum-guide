@@ -27,7 +27,14 @@
      area. The last band of the screen belongs to the gesture bar and the
      browser's own chrome, and a button down there is awkward to reach. */
   --bar-lift: 38px;
+  /* How far the bottom of the HUD steps up while Chrome's "To exit full
+     screen" notice is showing (js/app.js sets .xr-fresh for those seconds). */
+  --toast-lift: 0px;
 }
+/* The AR session is full screen: Android draws the status bar over the page
+   but reports no safe area, so the top of the HUD makes its own room. */
+:root.in-xr { --safe-t: max(env(safe-area-inset-top, 0px), 32px); }
+:root.xr-fresh { --toast-lift: 92px; }
 
 * { box-sizing: border-box; -webkit-tap-highlight-color: transparent; }
 
@@ -88,6 +95,9 @@ a-scene, .a-canvas { width: 100% !important; height: 100% !important; }
 #overlay > .adjust-toggle,
 #overlay > .exit-ar,
 #overlay > .real-size-chip,
+#overlay > .figure-strip,
+#overlay > .selfie-btn,
+#overlay > .selfie-screen,
 #overlay > .adjust-panel { pointer-events: auto; }
 
 /* ---------------------------------------------------------------- handling the figure */
@@ -121,10 +131,10 @@ a-scene, .a-canvas { width: 100% !important; height: 100% !important; }
   font-weight: 600;
   white-space: nowrap;
   color: var(--c-text);
-  background: rgba(0, 0, 0, 0.62);
-  border: 1px solid var(--line);
-  backdrop-filter: blur(10px);
-  -webkit-backdrop-filter: blur(10px);
+  background: var(--c-glass);
+  border: 1px solid var(--c-hairline);
+  backdrop-filter: var(--blur-hud);
+  -webkit-backdrop-filter: var(--blur-hud);
   opacity: 0;
   transform: translate(-50%, 8px);
   transition: opacity 0.4s ease, transform 0.4s ease;
@@ -164,20 +174,20 @@ a-scene, .a-canvas { width: 100% !important; height: 100% !important; }
    pressing it by accident means losing the artwork you had just found. */
 .exit-ar {
   position: fixed;
-  top: calc(10px + var(--safe-t));
-  left: calc(12px + var(--safe-l));
+  top: calc(12px + var(--safe-t));
+  left: calc(14px + var(--safe-l));
   z-index: 95;  /* above loading, sheets and banners: closing always works */
-  width: 40px;
-  height: 40px;
+  width: 44px;
+  height: 44px;
   display: flex;
   align-items: center;
   justify-content: center;
   padding: 0;
-  border: 1px solid var(--c-hairline-soft);
+  border: 1px solid var(--c-hairline);
   border-radius: 50%;
   background: var(--c-glass);
-  backdrop-filter: blur(14px);
-  -webkit-backdrop-filter: blur(14px);
+  backdrop-filter: var(--blur-hud);
+  -webkit-backdrop-filter: var(--blur-hud);
   color: var(--c-text);
   cursor: pointer;
   transition: transform var(--d-fast) var(--ease-press);
@@ -186,60 +196,70 @@ a-scene, .a-canvas { width: 100% !important; height: 100% !important; }
 .exit-ar svg { width: 19px; height: 19px; }
 
 /* ---------------------------------------------------------------- buttons */
+/* The approved buttons (design/DESIGN.md, "Buttons"): 12px corners, sentence
+   case, terracotta when primary, a gold hairline when not. One shape for the
+   browse screens and the camera alike - the app used to have three. */
 .btn {
   appearance: none;
   -webkit-appearance: none;
   position: relative;
-  isolation: isolate;
-  overflow: hidden;
-  border: 0;
-  background: rgba(255, 255, 255, 0.06);
-  box-shadow: inset 0 0 0 1px var(--c-hairline);
-  color: var(--text);
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 10px;
+  min-height: 48px;
+  padding: 10px 20px;
+  border: 1px solid rgba(201, 162, 39, 0.4);
+  border-radius: var(--r-control);
+  background: transparent;
+  color: var(--c-text);
   font: inherit;
-  font-size: 13px;
-  font-weight: 700;
-  letter-spacing: 0.14em;
-  text-transform: uppercase;
-  min-height: 44px;
-  padding: 11px 20px;
-  border-radius: 0;
-  clip-path: polygon(0 0, calc(100% - 12px) 0, 100% 12px, 100% 100%, 0 100%);
+  font-size: 15px;
+  font-weight: 600;
+  line-height: 1.25;
+  letter-spacing: 0.02em;
+  text-decoration: none;
   cursor: pointer;
-  transition: color var(--d-base) var(--ease-museum), box-shadow var(--d-fast) var(--ease-press);
   user-select: none;
+  transition: background-color var(--d-fast) var(--ease-soft),
+              border-color var(--d-fast) var(--ease-soft),
+              transform var(--d-fast) var(--ease-press);
 }
-.btn::before {
-  content: '';
-  position: absolute;
-  inset: 0;
-  z-index: -1;
-  background: var(--c-gold);
-  transform: translateX(-101%);
-  transition: transform var(--d-base) var(--ease-museum);
-}
-@media (hover: hover) {
-  .btn:hover { color: #1b1206; }
-  .btn:hover::before { transform: none; }
-  .btn:hover svg { transform: translateX(3px); }
-}
-.btn:active { box-shadow: inset 0 0 0 2px var(--c-gold), inset 0 0 0 4px rgba(20, 17, 16, 0.6); }
-.btn:focus-visible { outline: 2px solid var(--c-amber); outline-offset: -4px; }
+.btn:active { transform: scale(0.98); background-color: rgba(201, 162, 39, 0.10); }
+.btn:focus-visible { outline: 2px solid var(--c-amber); outline-offset: 2px; }
 .btn:disabled { opacity: 0.45; pointer-events: none; }
-.btn svg { flex: none; transition: transform var(--d-base) var(--ease-museum); }
+.btn svg { flex: none; width: 20px; height: 20px; }
+@media (hover: hover) {
+  .btn:hover { border-color: rgba(201, 162, 39, 0.7); }
+  .btn-primary:hover { background: #E8774B; }
+}
 
 .btn-primary {
-  background: var(--accent);
-  box-shadow: none;
-  color: var(--accent-ink);
+  background: var(--c-terracotta);
+  border-color: transparent;
+  color: #FFF8F2;
+  box-shadow: 0 8px 22px -8px rgba(224, 103, 58, 0.55);
 }
-.btn-primary:active { box-shadow: inset 0 0 0 2px var(--c-gold), inset 0 0 0 3px rgba(42, 20, 9, 0.5); }
-.btn-primary.placed { background: rgba(255, 255, 255, 0.14); color: var(--text); box-shadow: inset 0 0 0 1px var(--c-hairline); }
+.btn-primary:active { background: var(--c-terracotta-dk); }
+.btn-primary.placed { background: var(--c-glass); color: var(--c-text); border-color: rgba(201, 162, 39, 0.4); box-shadow: none; }
 .btn-ghost { background: transparent; }
-.btn-lg { font-size: 14px; padding: 14px 34px; }
-.btn-wide { width: 100%; max-width: 420px; padding: 16px 22px; font-size: 14px; }
-.btn-sm { font-size: 11px; min-height: 36px; padding: 6px 12px; clip-path: polygon(0 0, calc(100% - 8px) 0, 100% 8px, 100% 100%, 0 100%); }
-.btn-icon { margin-right: 8px; }
+.btn-lg, .btn-wide, .btn-block { min-height: var(--h-control); padding: 12px 24px; font-size: 16px; }
+.btn-wide { width: 100%; max-width: 420px; }
+.btn-block { width: 100%; }
+.btn-sm { min-height: 40px; padding: 8px 14px; font-size: 14px; gap: 8px; }
+.btn-sm svg { width: 18px; height: 18px; }
+.btn-icon { margin-right: 0; }
+/* A trailing arrow: the label stays centred, the arrow rides at the end. */
+.btn .btn-trail { width: 20px; height: 20px; }
+
+/* Over the camera a hairline alone disappears into a bright wall, so every
+   non-primary control there sits on HUD glass (Layer 3). */
+#overlay .btn:not(.btn-primary),
+.photo-sheet .btn:not(.btn-primary) {
+  background: var(--c-glass);
+  backdrop-filter: var(--blur-hud);
+  -webkit-backdrop-filter: var(--blur-hud);
+}
 
 /* ---------------------------------------------------------------- screens */
 .screen {
@@ -331,47 +351,169 @@ a-scene, .a-canvas { width: 100% !important; height: 100% !important; }
 @keyframes scan { 0%, 100% { top: 6%; } 50% { top: 92%; } }
 
 .scan-text {
-  margin: 0;
+  margin: 0 20px;
+  max-width: 340px;
   font-size: 15px;
-  font-weight: 600;
-  padding: 8px 16px;
-  border-radius: 999px;
-  background: rgba(0, 0, 0, 0.55);
-  backdrop-filter: blur(8px);
-  -webkit-backdrop-filter: blur(8px);
+  font-weight: 500;
+  line-height: 1.4;
+  text-align: center;
+  padding: 10px 18px;
+  border-radius: var(--r-pill);
+  border: 1px solid var(--c-hairline);
+  background: var(--c-glass);
+  backdrop-filter: var(--blur-hud);
+  -webkit-backdrop-filter: var(--blur-hud);
 }
 
 /* ---------------------------------------------------------------- status chip */
 .status-chip {
   position: fixed;
-  top: calc(12px + var(--safe-t));
+  top: calc(18px + var(--safe-t));
   /* Beside the close button, not on top of it - the same pairing as the
      Kotlin AR screen, where the X and the title pill share the top row.
-     40px button + 12px gutter + 10px gap. */
-  left: calc(62px + var(--safe-l));
+     44px button + 14px gutter + 10px gap. */
+  left: calc(68px + var(--safe-l));
   right: calc(12px + var(--safe-r));
   z-index: 22;
   width: fit-content;
-  max-width: calc(100vw - 86px - var(--safe-l) - var(--safe-r));
+  max-width: calc(100vw - 92px - var(--safe-l) - var(--safe-r));
+  height: 32px;
   display: inline-flex;
   align-items: center;
   gap: 8px;
-  padding: 7px 13px;
-  border-radius: 999px;
-  font-size: 12.5px;
-  font-weight: 600;
-  background: rgba(0, 0, 0, 0.6);
-  backdrop-filter: blur(10px);
-  -webkit-backdrop-filter: blur(10px);
-  border: 1px solid var(--line);
+  padding: 0 14px;
+  border-radius: var(--r-pill);
+  font-size: 13px;
+  font-weight: 500;
+  letter-spacing: 0.02em;
+  background: var(--c-glass-chip);
+  backdrop-filter: var(--blur-hud);
+  -webkit-backdrop-filter: var(--blur-hud);
+  border: 1px solid var(--c-hairline);
 }
-.status-chip .dot { flex: none; width: 8px; height: 8px; border-radius: 50%; background: var(--muted); }
+.status-chip .dot { flex: none; width: 6px; height: 6px; border-radius: 50%; background: var(--muted); }
 /* The chip carries the exhibit's name once one is being tracked, and a Sinhala
    or Tamil name is long. Let it clip rather than push itself off screen. */
 #statusText { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.status-chip.ok { border-color: rgba(63, 125, 92, 0.8); }
 .status-chip.ok .dot { background: var(--ok); box-shadow: 0 0 10px var(--ok); }
 .status-chip.warn .dot { background: var(--warn-c); animation: pulse 1.3s ease-in-out infinite; }
 @keyframes pulse { 50% { opacity: 0.3; } }
+
+/* ---------------------------------------------------------------- selfie */
+/* A round HUD button, the close button's twin, in the top-right corner. */
+.hud-round {
+  position: fixed;
+  top: calc(12px + var(--safe-t));
+  right: calc(14px + var(--safe-r));
+  z-index: 27;
+  width: 44px;
+  height: 44px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding: 0;
+  border: 1px solid var(--c-hairline);
+  border-radius: 50%;
+  background: var(--c-glass);
+  backdrop-filter: var(--blur-hud);
+  -webkit-backdrop-filter: var(--blur-hud);
+  color: var(--c-text);
+  cursor: pointer;
+  transition: transform var(--d-fast) var(--ease-press);
+}
+.hud-round:active { transform: scale(0.92); }
+.hud-round svg { width: 21px; height: 21px; }
+/* The status chip shares the top row; it stops short of this button. */
+.has-selfie .status-chip { max-width: calc(100vw - 150px - var(--safe-l) - var(--safe-r)); }
+
+.selfie-screen {
+  position: fixed;
+  inset: 0;
+  z-index: 88;                  /* over the camera HUD, under the photo sheet (90) */
+  background: #000;
+  overflow: hidden;
+  touch-action: none;
+}
+.selfie-video, .selfie-canvas { position: absolute; inset: 0; width: 100%; height: 100%; }
+.selfie-video { object-fit: cover; transform: scaleX(-1); }   /* a mirror, as every selfie camera is */
+.selfie-close {
+  position: absolute;
+  top: calc(12px + var(--safe-t));
+  left: calc(14px + var(--safe-l));
+  width: 44px; height: 44px; padding: 0;
+  display: flex; align-items: center; justify-content: center;
+  border: 1px solid var(--c-hairline); border-radius: 50%;
+  background: var(--c-glass); color: var(--c-text);
+  backdrop-filter: var(--blur-hud); -webkit-backdrop-filter: var(--blur-hud);
+}
+.selfie-close svg { width: 19px; height: 19px; }
+.selfie-title {
+  position: absolute;
+  top: calc(18px + var(--safe-t));
+  left: calc(68px + var(--safe-l));
+  right: calc(16px + var(--safe-r));
+  width: fit-content; max-width: calc(100vw - 92px);
+  height: 32px; padding: 0 14px;
+  display: inline-flex; align-items: center; gap: 8px;
+  border: 1px solid var(--c-hairline); border-radius: var(--r-pill);
+  background: var(--c-glass-chip); color: var(--c-text);
+  backdrop-filter: var(--blur-hud); -webkit-backdrop-filter: var(--blur-hud);
+  font-size: 13px; font-weight: 500;
+}
+.selfie-title .dot { width: 6px; height: 6px; border-radius: 50%; background: var(--c-terracotta); }
+.selfie-title .t { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.selfie-hint {
+  position: absolute; left: 50%; bottom: calc(132px + var(--safe-b));
+  margin: 0; padding: 8px 14px; white-space: nowrap;
+  border: 1px solid var(--c-hairline); border-radius: var(--r-pill);
+  background: var(--c-glass); color: var(--c-text); font-size: 13px; font-weight: 600;
+  backdrop-filter: var(--blur-hud); -webkit-backdrop-filter: var(--blur-hud);
+  opacity: 0; transform: translate(-50%, 8px); transition: opacity 0.4s ease, transform 0.4s ease;
+  pointer-events: none;
+}
+.selfie-hint.on { opacity: 1; transform: translate(-50%, 0); }
+.selfie-shutter { position: absolute; left: 50%; bottom: calc(var(--bar-lift) + var(--safe-b) + 6px); transform: translateX(-50%); }
+.selfie-shutter:active { transform: translateX(-50%) scale(0.92); }
+
+/* ---------------------------------------------------------------- figure strip */
+/* Development: the figures a visitor can swap in, as round portraits under the
+   top row. Scrolls sideways; the one standing on the floor wears terracotta. */
+.figure-strip {
+  position: fixed;
+  top: calc(66px + var(--safe-t));
+  left: 0;
+  right: 0;
+  z-index: 26;
+  display: flex;
+  gap: 10px;
+  overflow-x: auto;
+  padding: 6px calc(16px + var(--safe-r)) 8px calc(16px + var(--safe-l));
+  scrollbar-width: none;
+  -webkit-overflow-scrolling: touch;
+}
+.figure-strip::-webkit-scrollbar { display: none; }
+/* An error banner takes the band under the top row; the strip steps below it
+   rather than hiding under it (a message never sits on a button). */
+#overlay:has(> .error-banner:not(.hidden)) > .figure-strip { top: calc(156px + var(--safe-t)); }
+.fig-thumb {
+  appearance: none;
+  -webkit-appearance: none;
+  flex: none;
+  width: 52px;
+  height: 52px;
+  padding: 0;
+  border-radius: 50%;
+  border: 2px solid rgba(245, 237, 229, 0.55);
+  overflow: hidden;
+  background: var(--c-glass);
+  box-shadow: 0 6px 16px rgba(0, 0, 0, 0.45);
+  cursor: pointer;
+  transition: transform var(--d-fast) var(--ease-press), border-color var(--d-fast) var(--ease-soft);
+}
+.fig-thumb img { width: 100%; height: 100%; object-fit: cover; display: block; }
+.fig-thumb:active { transform: scale(0.92); }
+.fig-thumb.on { border-color: var(--c-terracotta); box-shadow: 0 0 0 3px rgba(224, 103, 58, 0.35), 0 6px 16px rgba(0, 0, 0, 0.45); }
 
 /* ---------------------------------------------------------------- action bar */
 .action-bar {
@@ -385,12 +527,12 @@ a-scene, .a-canvas { width: 100% !important; height: 100% !important; }
   align-items: center;
   justify-content: center;
   gap: 10px;
-  padding: 16px calc(18px + var(--safe-r)) calc(var(--bar-lift) + var(--safe-b)) calc(18px + var(--safe-l));
-  background: linear-gradient(to top, rgba(6, 8, 12, 0.85), transparent);
+  padding: 20px calc(20px + var(--safe-r)) calc(var(--bar-lift) + var(--safe-b)) calc(20px + var(--safe-l));
+  background: linear-gradient(to top, rgba(20, 17, 16, 0.88), rgba(20, 17, 16, 0.5) 60%, transparent);
   transform: translateY(130%);
   transition: transform 0.38s cubic-bezier(0.2, 0.9, 0.3, 1), opacity 0.25s ease;
 }
-.action-bar.up { transform: translateY(0); }
+.action-bar.up { transform: translateY(calc(-1 * var(--toast-lift))); }
 .action-bar.dim { opacity: 0.45; }
 
 /* ---------------------------------------------------------------- brand strip */
@@ -419,7 +561,8 @@ a-scene, .a-canvas { width: 100% !important; height: 100% !important; }
    prints it - and the gesture hint and the Real size chip step up over it. */
 .brand-bar.bottom {
   top: auto;
-  bottom: calc(var(--bar-h, 150px) + 12px);
+  bottom: calc(var(--bar-h, 150px) + 12px + var(--toast-lift));
+  transition: bottom 0.38s cubic-bezier(0.2, 0.9, 0.3, 1);
 }
 .brand-bar.plate {
   left: 50%;
@@ -434,7 +577,7 @@ a-scene, .a-canvas { width: 100% !important; height: 100% !important; }
 }
 .brand-bar.plate img { height: 24px; filter: none; }
 .framing-bottom .gesture-hint,
-.framing-bottom .real-size-chip { bottom: calc(var(--bar-h, 150px) + 64px); }
+.framing-bottom .real-size-chip { bottom: calc(var(--bar-h, 150px) + 64px + var(--toast-lift)); }
 
 .brand-bar img {
   height: 26px;
@@ -518,10 +661,45 @@ a-scene, .a-canvas { width: 100% !important; height: 100% !important; }
 @keyframes flash { 0% { opacity: 0.85; } 100% { opacity: 0; } }
 
 /* ---------------------------------------------------------------- language */
-.lang-card { gap: 18px; width: 100%; }
-.lang-title { margin: 4px 0 0; font-size: 15px; color: var(--muted); }
+/* The approved language_selection screen: brand row, an eyebrow pill, the
+   greeting in all three of the island's languages, then one 56dp row per
+   language with a radio, and the primary action pinned under the list. */
+.lang-screen { justify-content: flex-start; text-align: left; overflow-y: auto; }
+.lang-card {
+  width: 100%;
+  max-width: 440px;
+  margin: 0 auto;
+  display: flex;
+  flex-direction: column;
+  align-items: stretch;
+  gap: 16px;
+}
+.lang-head { display: flex; align-items: center; justify-content: center; gap: 10px; padding: 4px 0 8px; }
+.lang-mark { width: 40px; height: 40px; margin: -6px -4px -6px -8px; }
+.lang-brand { font-family: var(--font-serif); font-size: 18px; font-weight: 600; }
 
-.lang-list { display: flex; flex-direction: column; gap: 10px; width: 100%; }
+.pill-eyebrow {
+  align-self: flex-start;
+  margin: 8px 0 0;
+  display: inline-flex; align-items: center; gap: 8px;
+  height: 28px; padding: 0 12px;
+  border: 1px solid var(--c-hairline);
+  border-radius: var(--r-pill);
+  background: rgba(232, 163, 61, 0.08);
+  font-size: 11px; font-weight: 700; letter-spacing: 0.14em; text-transform: uppercase;
+  color: var(--c-amber);
+}
+.pill-eyebrow .dot { width: 6px; height: 6px; border-radius: 50%; background: currentColor; }
+.lang-greet {
+  margin: 0;
+  font-family: var(--font-serif); font-weight: 600;
+  font-size: 26px; line-height: 1.4;
+}
+.lang-greet span { display: block; }
+.lang-greet span + span { font-size: 22px; color: var(--c-text-2); line-height: 1.6; }
+.lang-lead { margin: 0; color: var(--c-text-2); font-size: 15px; line-height: 1.6; }
+
+.lang-list { display: flex; flex-direction: column; gap: 10px; width: 100%; margin-top: 4px; }
 
 /* Each language names itself in its own script, because someone who reads only
    Tamil cannot be expected to find themselves in a list written in English.
@@ -531,27 +709,41 @@ a-scene, .a-canvas { width: 100% !important; height: 100% !important; }
   -webkit-appearance: none;
   display: flex;
   align-items: center;
-  gap: 12px;
+  gap: 14px;
   width: 100%;
-  padding: 14px 18px;
-  border: 1px solid var(--line);
-  border-radius: 14px;
-  background: rgba(255, 255, 255, 0.05);
-  color: var(--text);
+  min-height: 64px;
+  padding: 12px 18px;
+  border: 1px solid var(--c-hairline);
+  border-radius: var(--r-control);
+  background: var(--c-surface);
+  color: var(--c-text);
   font: inherit;
   text-align: left;
   cursor: pointer;
-  transition: border-color 0.15s ease, background 0.15s ease, transform 0.12s ease;
+  transition: border-color var(--d-fast) var(--ease-soft), background-color var(--d-fast) var(--ease-soft), transform var(--d-fast) var(--ease-press);
 }
-.lang-option:active { transform: scale(0.985); }
+.lang-option:active { transform: scale(0.99); }
 .lang-option.on {
-  border-color: var(--accent);
-  background: rgba(224, 103, 58, 0.14);
+  border-color: var(--c-terracotta);
+  background: rgba(224, 103, 58, 0.10);
 }
-.lang-option .native { font-size: 18px; font-weight: 600; line-height: 1.2; }
-.lang-option .latin { font-size: 12.5px; color: var(--muted); }
-.lang-option .tick { margin-left: auto; color: var(--accent); opacity: 0; font-size: 17px; }
-.lang-option.on .tick { opacity: 1; }
+.lang-option .names { display: flex; flex-direction: column; gap: 2px; min-width: 0; }
+.lang-option .native { font-size: 18px; font-weight: 600; line-height: 1.45; }
+.lang-option .latin { font-size: 13px; color: var(--c-text-2); }
+.lang-option .radio {
+  flex: none;
+  margin-left: auto;
+  width: 22px; height: 22px;
+  border-radius: 50%;
+  border: 2px solid var(--c-text-3);
+  transition: border-color var(--d-fast) var(--ease-soft);
+}
+.lang-option.on .radio {
+  border-color: var(--c-terracotta);
+  background: radial-gradient(circle, var(--c-terracotta) 0 5px, transparent 6px);
+}
+.lang-card > .btn-primary { margin-top: 8px; }
+.lang-card > .intro-hint { text-align: center; }
 
 
 /* ---------------------------------------------------------------- details sheet */
@@ -578,12 +770,11 @@ a-scene, .a-canvas { width: 100% !important; height: 100% !important; }
   max-height: 82vh;
   display: flex;
   flex-direction: column;
-  background: var(--panel);
-  backdrop-filter: blur(20px);
-  -webkit-backdrop-filter: blur(20px);
-  border: 1px solid var(--line);
+  background: var(--c-surface);
+  border: 1px solid var(--c-hairline);
   border-bottom: 0;
-  border-radius: 20px 20px 0 0;
+  border-radius: var(--r-sheet) var(--r-sheet) 0 0;
+  box-shadow: 0 -18px 48px rgba(10, 8, 7, 0.6);
   padding: 0 0 calc(18px + var(--safe-b));
   animation: detailsUp 0.24s cubic-bezier(0.2, 0.8, 0.25, 1);
 }
@@ -599,7 +790,7 @@ a-scene, .a-canvas { width: 100% !important; height: 100% !important; }
   height: 4px;
   margin: 0 auto 10px;
   border-radius: 999px;
-  background: rgba(255, 255, 255, 0.22);
+  background: var(--c-text-3);
 }
 .details-head h2 {
   margin: 0;
@@ -608,7 +799,11 @@ a-scene, .a-canvas { width: 100% !important; height: 100% !important; }
   line-height: 1.3;
   font-weight: 600;
 }
-.details-x { position: absolute; top: 14px; right: 14px; }
+.details-x {
+  position: absolute; top: 18px; right: 16px;
+  width: 40px; min-height: 40px; height: 40px; padding: 0;
+  border-radius: 50%;
+}
 
 /* Language chips. Only the languages this exhibit is actually written in are
    offered, so a chip never leads to an empty sheet. */
@@ -702,73 +897,88 @@ a-scene, .a-canvas { width: 100% !important; height: 100% !important; }
 #detailsAudio { display: none; }
 
 /* ---------------------------------------------------------------- photo sheet */
+/* The picture, then what to do with it. The whole sheet scrolls, so when the
+   keyboard takes half the screen the name field and Share scroll up into the
+   half that is left instead of hiding under it (see wireShare in js/app.js). */
 .photo-sheet {
   position: fixed;
   inset: 0;
   z-index: 90;
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  padding: calc(16px + var(--safe-t)) 16px calc(16px + var(--safe-b));
-  background: rgba(6, 8, 12, 0.88);
-  backdrop-filter: blur(14px);
-  -webkit-backdrop-filter: blur(14px);
+  overflow-y: auto;
+  -webkit-overflow-scrolling: touch;
+  overscroll-behavior: contain;
+  padding: calc(68px + var(--safe-t)) 20px calc(24px + var(--safe-b));
+  background: rgba(20, 17, 16, 0.92);
+  backdrop-filter: var(--blur-hud);
+  -webkit-backdrop-filter: var(--blur-hud);
 }
 .photo-card {
   width: 100%;
-  max-width: 420px;
-  max-height: 100%;
+  max-width: 440px;
+  margin: 0 auto;
   display: flex;
   flex-direction: column;
-  align-items: center;
-  gap: 12px;
+  align-items: stretch;
+  gap: 14px;
 }
 .photo-card img {
-  min-height: 0;
+  display: block;
+  align-self: center;
   max-width: 100%;
-  flex: 1 1 auto;
+  max-height: 58vh;
+  max-height: 58dvh;
   object-fit: contain;
-  border-radius: 14px;
-  border: 1px solid var(--line);
+  border-radius: var(--r-card);
+  border: 1px solid var(--c-hairline);
   background: #000;
+  box-shadow: var(--shadow-2);
 }
 .photo-hint {
   margin: 0;
-  font-size: 12.5px;
-  line-height: 1.45;
-  color: var(--muted);
+  font-size: 13px;
+  line-height: 1.5;
+  color: var(--c-text-2);
   text-align: center;
 }
 .photo-actions {
-  display: flex;
+  display: grid;
+  grid-template-columns: 1fr 1fr;
   gap: 10px;
-  flex-wrap: wrap;
-  justify-content: center;
 }
-.photo-share svg { width: 18px; height: 18px; margin-right: 8px; }
+.photo-actions .btn { min-height: var(--h-control); width: 100%; }
+.photo-share { width: 100%; min-height: var(--h-control); }
+.photo-share svg { width: 20px; height: 20px; }
 .photo-consent, .photo-shared {
   width: 100%;
   display: flex;
   flex-direction: column;
-  gap: 10px;
-  padding: 14px;
-  border-radius: 14px;
+  gap: 14px;
+  padding: 18px;
+  border-radius: var(--r-card);
   border: 1px solid var(--c-hairline);
-  background: rgba(31, 26, 23, 0.94);
+  background: var(--c-surface);
 }
-.consent-title { margin: 0; font-weight: 700; }
-.consent-check { display: flex; gap: 10px; align-items: flex-start; font-size: 13px; line-height: 1.5; color: var(--muted); cursor: pointer; }
-.consent-check input { flex: none; width: 20px; height: 20px; margin-top: 1px; accent-color: var(--accent); }
+.consent-title { margin: 0; font-family: var(--font-serif); font-size: 18px; font-weight: 600; line-height: 1.35; }
+.consent-check { display: flex; gap: 12px; align-items: flex-start; font-size: 14px; line-height: 1.55; color: var(--c-text-2); cursor: pointer; }
+.consent-check input { flex: none; width: 22px; height: 22px; margin-top: 1px; accent-color: var(--c-terracotta); }
+/* The approved input: 56dp, burnished loam, a gold hairline that turns
+   terracotta when focused. */
 .photo-name {
   width: 100%;
-  padding: 10px 12px;
-  border-radius: 10px;
-  border: 1px solid var(--line);
-  background: rgba(0, 0, 0, 0.35);
-  color: var(--text);
+  height: var(--h-control);
+  padding: 0 16px;
+  border-radius: var(--r-control);
+  border: 1px solid rgba(201, 162, 39, 0.2);
+  background: var(--c-elevated);
+  color: var(--c-text);
   font: inherit;
+  font-size: 16px;            /* 16px or more, or iOS zooms the page on focus */
+  outline: none;
+  transition: border-color var(--d-fast) var(--ease-soft);
 }
-.photo-shared p { margin: 0; font-size: 13.5px; line-height: 1.5; }
+.photo-name::placeholder { color: var(--c-text-3); }
+.photo-name:focus { border-color: var(--c-terracotta); }
+.photo-shared p { margin: 0; font-size: 14px; line-height: 1.55; }
 .photo-shared .btn { align-self: center; }
 
 /* ---------------------------------------------------------------- adjust */
@@ -1203,22 +1413,28 @@ a-scene, .a-canvas { width: 100% !important; height: 100% !important; }
    prompt has to keep out of its way. */
 .overlay-bottom {
   justify-content: flex-end;
-  padding-bottom: calc(112px + var(--safe-b));
-}
+  /* Above the action bar AND the logo strip that sits on it (about 40px tall
+     plus its 12px gap), never underneath them. */
+  padding-bottom: calc(var(--bar-h, 150px) + 66px + var(--toast-lift));
+  transition: padding-bottom 0.38s cubic-bezier(0.2, 0.9, 0.3, 1);
 }
 
 /* Android without in-browser AR: hand the figure to Google's own viewer. */
 .native-ar {
   pointer-events: auto;
   margin-top: 10px;
-  display: inline-block;
-  padding: 10px 18px;
-  border: 1px solid var(--c-gold, #c9a45c);
-  background: rgba(0, 0, 0, 0.6);
-  color: #fff;
-  font-size: 14px;
+  display: inline-flex;
+  align-items: center;
+  min-height: 48px;
+  padding: 10px 20px;
+  border: 1px solid rgba(201, 162, 39, 0.5);
+  border-radius: var(--r-control);
+  background: var(--c-glass);
+  backdrop-filter: var(--blur-hud);
+  -webkit-backdrop-filter: var(--blur-hud);
+  color: var(--c-text);
+  font-size: 15px;
   font-weight: 600;
-  letter-spacing: 0.04em;
   text-decoration: none;
 }
 .native-ar.hidden { display: none; }

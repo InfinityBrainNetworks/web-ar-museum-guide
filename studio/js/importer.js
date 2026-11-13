@@ -24,6 +24,38 @@ async function fetchFile(base, src, type) {
   return new File([blob], nameOf(src), { type: type || blob.type });
 }
 
+/**
+ * A figure's prebuilt shadow (tools/bake-shadows.mjs) as the repo has it: the
+ * picture files to upload, and a signature of the whole shadow setting - the
+ * pictures' bytes and every number - so a re-baked shadow is noticed even when
+ * the figure itself has not changed.
+ */
+async function repoShadows(base, model) {
+  const list = Array.isArray(model.shadows) ? model.shadows : [];
+  const files = [];
+  let text = JSON.stringify([list.map((b) => ({ ...b, src: undefined })),
+    model.shadowFollow, model.shadowScale, model.shadowOpacity]);
+  for (let i = 0; i < list.length; i++) {
+    const b = list[i];
+    if (!b || b.s !== 'image' || !b.src || /^https?:/i.test(b.src)) continue;
+    const file = await fetchFile(base, b.src, 'image/png');
+    text += '|' + await data.sha256(file);
+    files.push({ i, file });
+  }
+  return { list, files, sig: await data.sha256(new Blob([text])) };
+}
+
+/** Upload the shadow pictures and give back the shadow list pointing at them. */
+async function uploadShadows(shadows, upload) {
+  const list = shadows.list.map((b) => ({ ...b }));
+  for (const { i, file } of shadows.files) {
+    const got = await upload('shadow-' + i, file);
+    list[i].src = got.url;
+    list[i].n = got.fileName || list[i].n || '';
+  }
+  return list;
+}
+
 export async function readBundle() {
   const base = window.AR_CLOUD.appUrl;
   const response = await fetch(new URL('assets/content/content.json', base).href, { cache: 'no-cache' });
@@ -127,6 +159,12 @@ export async function importBundle(onProgress = () => {}) {
       const got = await up(folder, 'model', file, label('3D figure'));
       Object.assign(doc.model, { path: got.path, url: got.url, size: got.size, fileName: got.fileName, hash: got.hash });
       if (report) doc.model.report = slimReport(report);
+      // Its prebuilt shadow travels with it, into Storage beside the figure.
+      const shadows = await repoShadows(base, model);
+      if (shadows.files.length) {
+        doc.model.shadows = await uploadShadows(shadows, (name, f) => up(folder, name, f, label('shadow')));
+      }
+      doc.model.repoSig = shadows.sig;
     }
 
     await writeExhibit(id, doc);
@@ -167,8 +205,13 @@ export async function figureChanges(cloudExhibits) {
     }
     const file = await fetchFile(base, src, 'model/gltf-binary');
     const hash = await data.sha256(file);
-    if (has && mine.model.hash === hash) continue;
-    out.push({ id: ex.id, name: mine.name, change: has ? 'changed' : 'added', src, fileName: file.name, file, model: ex.model });
+    const shadows = await repoShadows(base, ex.model);
+    const sameFigure = has && mine.model.hash === hash;
+    if (sameFigure && mine.model.repoSig === shadows.sig) continue;
+    out.push({ id: ex.id, name: mine.name, change: !has ? 'added' : (sameFigure ? 'shadow' : 'changed'),
+               src, fileName: sameFigure ? nameOf(ex.model.shadows[0] && ex.model.shadows[0].src || '') : file.name,
+               file: sameFigure ? (shadows.files[0] && shadows.files[0].file) || null : file,
+               model: ex.model, shadows });
   }
   return out;
 }
@@ -183,8 +226,20 @@ export async function applyFigureChanges(changes, onProgress = () => {}) {
   for (const c of changes) {
     const label = `${c.name} — 3D figure (${i + 1} of ${changes.length})`;
     onProgress(i / changes.length, label);
+    const folder = 'exhibits/' + c.id;
+    const upload = (name, f) => data.upload(folder, name, f);
     if (c.change === 'removed') {
       await data.saveExhibit(c.id, { model: {} });
+    } else if (c.change === 'shadow') {
+      // The same figure with a newly baked shadow: only the shadow moves.
+      const list = await uploadShadows(c.shadows, upload);
+      await data.saveExhibit(c.id, {
+        'model.shadows': list,
+        'model.shadowFollow': !!c.model.shadowFollow,
+        'model.shadowScale': c.model.shadowScale || c.model.scale || 1,
+        'model.shadowOpacity': typeof c.model.shadowOpacity === 'number' ? c.model.shadowOpacity : 0.5,
+        'model.repoSig': c.shadows.sig,
+      });
     } else {
       const report = await inspectGlb(c.file).catch(() => null);
       const got = await data.upload('exhibits/' + c.id, 'model', c.file,
@@ -193,6 +248,8 @@ export async function applyFigureChanges(changes, onProgress = () => {}) {
       window.ARContent.MODEL_FIELDS.forEach((key) => { if (c.model[key] !== undefined) model[key] = c.model[key]; });
       Object.assign(model, { path: got.path, url: got.url, size: got.size, fileName: got.fileName, hash: got.hash });
       if (report) model.report = slimReport(report);
+      if (c.shadows && c.shadows.files.length) model.shadows = await uploadShadows(c.shadows, upload);
+      if (c.shadows) model.repoSig = c.shadows.sig;
       await data.saveExhibit(c.id, { model });
     }
     i++;

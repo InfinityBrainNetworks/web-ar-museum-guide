@@ -44,6 +44,32 @@
     return sitePromise;
   }
 
+  /**
+   * Whether a development feature (js/config.js, dev) is on for this visit.
+   * The Studio's live switch wins when there is a cloud project; ?dev=0 / ?dev=1
+   * on the URL beats everything, for testing one phone. Resolves a boolean and
+   * never rejects.
+   */
+  // Read as the page loads: the guide tidies its address bar once it starts.
+  var DEV_FORCED = (function () {
+    var m = /[?&]dev=([01])(?:&|$)/.exec(location.search);
+    return m ? m[1] === '1' : null;
+  })();
+
+  function dev(name) {
+    if (DEV_FORCED !== null) return Promise.resolve(DEV_FORCED);
+    var local = (window.AR_CONFIG && window.AR_CONFIG.dev) || {};
+    var pick = function (d) {
+      if (!d) return false;
+      if (d.enabled === false) return false;
+      return name ? d[name] !== false : true;
+    };
+    if (!enabled()) return Promise.resolve(pick(local));
+    return site().then(function (s) {
+      return pick(s && s.dev ? Object.assign({}, local, s.dev) : local);
+    }, function () { return pick(local); });
+  }
+
   function feature(name) {
     return site().then(function (s) {
       if (!s) return false;
@@ -303,6 +329,7 @@
     enabled: enabled,
     site: site,
     feature: feature,
+    dev: dev,
     sharePhoto: sharePhoto,
     removePhoto: removePhoto,
     photoStatus: photoStatus,

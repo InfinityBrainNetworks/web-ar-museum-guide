@@ -25,3 +25,25 @@ if npm still tries to build the transitive `canvas` dependency.
 
 The run prints a feature-point count per target. Under ~400 points means the
 image is too flat or repetitive to track reliably.
+
+# Shadow baker
+
+Bakes a realistic floor shadow for every exhibit figure and ships it with the
+figure:
+
+```bash
+npm install                     # one-off
+node bake-shadows.mjs           # every exhibit with a figure
+node bake-shadows.mjs sigiriya-ex04 sigiriya-ex08   # just these
+```
+
+For each figure in `assets/content/content.json` it renders the figure from
+straight above in thin slices of height, across the whole animation, and sums
+them: the feet and hem give a dark, crisp contact shadow, the body above a wide
+soft one - the shadow of a broad gallery light. It writes
+`<figure>-shadow.png` beside the `.glb` and points the exhibit's model at it
+(one picture shadow that turns and scales with the figure).
+
+Re-run it whenever a figure changes, commit the pictures, then in the Studio
+use Exhibits > **Figures from the repo**: it uploads the new shadows into
+Storage with their figures (a re-baked shadow alone counts as a change).

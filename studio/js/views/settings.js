@@ -15,10 +15,11 @@ export async function render(ctx) {
   let site = await data.getSite();
 
   const general = h('div.card');
+  const devCard = h('div.card');
   const logosCard = h('div.card');
   const langs = h('div.card');
   const health = h('div.card');
-  ctx.page.append(general, logosCard, langs, health);
+  ctx.page.append(general, devCard, logosCard, langs, health);
   if (!admin) ctx.page.prepend(h('div.banner.info', icon('lock'), h('div', 'Only an admin can change these. You can see them.')));
 
   const save = async (patch, msg) => {
@@ -49,6 +50,32 @@ export async function render(ctx) {
             'Put saved edits live straight away — a placement, a label or a video reaches visitors seconds after an admin saves it. ' +
             'Off: nothing changes for visitors until someone builds a release on Publish.'))));
     general.querySelectorAll('input[type=checkbox]').forEach((i) => { i.disabled = !admin; });
+  };
+
+  // ---- development features
+  // Showcase tools the guide has on until an admin switches them off here. Read
+  // live by every phone on its next visit (js/community.js, dev) - no release
+  // needed, either way.
+  const drawDev = () => {
+    clear(devCard);
+    const dev = site.dev || {};
+    const set = (patch, msg) => save({ dev: { ...dev, ...patch } }, msg).then(drawDev);
+    const sub = (key, label) => {
+      const row = toggle(dev[key] !== false, (v) => set({ [key]: v }, 'Saved. Phones pick it up on their next visit.'), label);
+      if (dev.enabled === false) row.classList.add('muted');
+      return row;
+    };
+    devCard.append(
+      h('div.card-head', icon('cube'), h('div.grow', h('h2', 'Development features'),
+        h('p', 'Showcase tools that are still being finished. On until you switch them off; phones pick up a change on their next visit.'))),
+      h('div.card-body',
+        h('div.stack',
+          toggle(dev.enabled !== false, (v) => set({ enabled: v }, v ? 'Development features are on.' : 'Development features are off for every visitor.'),
+            'Development features — the master switch for everything below'),
+          sub('switcher', 'Switch figures — in floor AR, a strip of every exhibit’s figure, so a visitor can stand next to any of them for a photo'),
+          sub('lookAt', 'Figures notice you — a figure turns its head towards a visitor who comes within about two metres'),
+          sub('selfie', 'Selfie mode — turn the camera round and stand the figure beside you, for a selfie'))));
+    devCard.querySelectorAll('input[type=checkbox]').forEach((i) => { i.disabled = !admin; });
   };
 
   // ---- photo logos
@@ -203,6 +230,7 @@ export async function render(ctx) {
   };
 
   drawGeneral();
+  drawDev();
   drawLogos();
   drawLangs();
   drawHealth();

@@ -98,7 +98,24 @@
         "heightMeters": 1.6,
         "lighting": "baked",
         "playClip": true,
-        "loopClip": false
+        "loopClip": false,
+        "shadows": [
+          {
+            "s": "image",
+            "src": "./assets/content/ex04-two-apsaras-among-the-clouds-scene-shadow.png",
+            "n": "ex04-two-apsaras-among-the-clouds-scene-shadow.png",
+            "x": 0,
+            "z": 0,
+            "w": 2.497,
+            "d": 2.497,
+            "r": 0,
+            "o": 1,
+            "c": "#000000"
+          }
+        ],
+        "shadowFollow": true,
+        "shadowScale": 1,
+        "shadowOpacity": 0.8
       }
     },
     {
@@ -164,7 +181,24 @@
         "heightMeters": 1.56,
         "lighting": "baked",
         "playClip": true,
-        "loopClip": false
+        "loopClip": false,
+        "shadows": [
+          {
+            "s": "image",
+            "src": "./assets/content/ex05-the-apsara-with-the-red-lily-scene-shadow.png",
+            "n": "ex05-the-apsara-with-the-red-lily-scene-shadow.png",
+            "x": 0,
+            "z": 0,
+            "w": 1.932,
+            "d": 1.932,
+            "r": 0,
+            "o": 1,
+            "c": "#000000"
+          }
+        ],
+        "shadowFollow": true,
+        "shadowScale": 1,
+        "shadowOpacity": 0.8
       }
     },
     {
@@ -230,7 +264,24 @@
         "heightMeters": 1.84,
         "lighting": "baked",
         "playClip": true,
-        "loopClip": false
+        "loopClip": false,
+        "shadows": [
+          {
+            "s": "image",
+            "src": "./assets/content/ex06-flowers-falling-from-the-clouds-scene-shadow.png",
+            "n": "ex06-flowers-falling-from-the-clouds-scene-shadow.png",
+            "x": 0,
+            "z": 0,
+            "w": 2.972,
+            "d": 2.972,
+            "r": 0,
+            "o": 1,
+            "c": "#000000"
+          }
+        ],
+        "shadowFollow": true,
+        "shadowScale": 1,
+        "shadowOpacity": 0.8
       }
     },
     {
@@ -296,7 +347,24 @@
         "heightMeters": 1.6,
         "lighting": "baked",
         "playClip": true,
-        "loopClip": false
+        "loopClip": false,
+        "shadows": [
+          {
+            "s": "image",
+            "src": "./assets/content/ex07-two-ladies-of-kasyapas-court-scene-shadow.png",
+            "n": "ex07-two-ladies-of-kasyapas-court-scene-shadow.png",
+            "x": 0,
+            "z": 0,
+            "w": 2.009,
+            "d": 2.009,
+            "r": 0,
+            "o": 1,
+            "c": "#000000"
+          }
+        ],
+        "shadowFollow": true,
+        "shadowScale": 1,
+        "shadowOpacity": 0.8
       }
     },
     {
@@ -362,7 +430,24 @@
         "heightMeters": 1.73,
         "lighting": "baked",
         "playClip": true,
-        "loopClip": false
+        "loopClip": false,
+        "shadows": [
+          {
+            "s": "image",
+            "src": "./assets/content/ex08-the-queen-of-kasyapa-scene-shadow.png",
+            "n": "ex08-the-queen-of-kasyapa-scene-shadow.png",
+            "x": 0,
+            "z": 0,
+            "w": 1.647,
+            "d": 1.647,
+            "r": 0,
+            "o": 1,
+            "c": "#000000"
+          }
+        ],
+        "shadowFollow": true,
+        "shadowScale": 1,
+        "shadowOpacity": 0.8
       }
     },
     {
@@ -428,7 +513,24 @@
         "heightMeters": 1.55,
         "lighting": "baked",
         "playClip": true,
-        "loopClip": false
+        "loopClip": false,
+        "shadows": [
+          {
+            "s": "image",
+            "src": "./assets/content/apsara-dark-dance3-shadow.png",
+            "n": "apsara-dark-dance3-shadow.png",
+            "x": 0,
+            "z": 0,
+            "w": 1.729,
+            "d": 1.729,
+            "r": 0,
+            "o": 1,
+            "c": "#000000"
+          }
+        ],
+        "shadowFollow": true,
+        "shadowScale": 1,
+        "shadowOpacity": 0.8
       }
     },
     {
@@ -494,7 +596,24 @@
         "heightMeters": 1.65,
         "lighting": "baked",
         "playClip": true,
-        "loopClip": false
+        "loopClip": false,
+        "shadows": [
+          {
+            "s": "image",
+            "src": "./assets/content/apsara-light-dance1-shadow.png",
+            "n": "apsara-light-dance1-shadow.png",
+            "x": 0,
+            "z": 0,
+            "w": 1.736,
+            "d": 1.736,
+            "r": 0,
+            "o": 1,
+            "c": "#000000"
+          }
+        ],
+        "shadowFollow": true,
+        "shadowScale": 1,
+        "shadowOpacity": 0.8
       }
     },
     {
@@ -560,7 +679,24 @@
         "heightMeters": 1.6,
         "lighting": "baked",
         "playClip": true,
-        "loopClip": false
+        "loopClip": false,
+        "shadows": [
+          {
+            "s": "image",
+            "src": "./assets/content/ex13-the-queen-and-her-maid-scene-shadow.png",
+            "n": "ex13-the-queen-and-her-maid-scene-shadow.png",
+            "x": 0,
+            "z": 0,
+            "w": 2.273,
+            "d": 2.273,
+            "r": 0,
+            "o": 1,
+            "c": "#000000"
+          }
+        ],
+        "shadowFollow": true,
+        "shadowScale": 1,
+        "shadowOpacity": 0.8
       }
     },
     {
@@ -626,7 +762,24 @@
         "heightMeters": 1.3,
         "lighting": "baked",
         "playClip": true,
-        "loopClip": false
+        "loopClip": false,
+        "shadows": [
+          {
+            "s": "image",
+            "src": "./assets/content/ex41-the-lion-flag-model-shadow.png",
+            "n": "ex41-the-lion-flag-model-shadow.png",
+            "x": 0,
+            "z": 0,
+            "w": 2.402,
+            "d": 2.402,
+            "r": 0,
+            "o": 1,
+            "c": "#000000"
+          }
+        ],
+        "shadowFollow": true,
+        "shadowScale": 1,
+        "shadowOpacity": 0.8
       }
     }
   ]

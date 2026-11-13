@@ -12,3 +12,6 @@ Updates/
 
 # scratch drivers for the e2e harness - not tests
 tests/e2e/_*.mjs
+
+# Design-review screenshots (tests/e2e/screens.mjs)
+tests/e2e/screens/

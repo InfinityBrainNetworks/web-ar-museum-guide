@@ -22,7 +22,7 @@
  * Never touched: the Studio, the photobooth wall and the old portal (they
  * want live data, always), Firebase's own APIs, and anything but GET.
  */
-const SHELL_VERSION = 'shell-2026-11-13a';
+const SHELL_VERSION = 'shell-2026-11-13c';
 const SHELL_CACHE = 'ar-' + SHELL_VERSION;
 const ASSET_CACHE = 'ar-assets-v1';     // shared with js/offline.js - keep the name in step
 const SLOW_MS = 3500;
@@ -32,10 +32,12 @@ const SHELL = [
   './', './index.html',
   './css/theme.css', './css/splash.css', './css/style.css', './css/shell.css', './css/landing.css',
   './js/logger.js', './js/config.js', './js/cloud/config.js', './js/content.js',
-  './js/placement.js', './js/shadows.js', './js/i18n.js', './js/offline.js', './js/community.js', './js/capture.js',
+  './js/placement.js', './js/shadows.js', './js/i18n.js', './js/offline.js', './js/community.js', './js/capture.js', './js/selfie.js',
   './js/app.js', './js/shell.js', './manifest.webmanifest', './assets/icons/icon.svg',
   // The photo strip's built-in logos: a souvenir taken offline still has them.
   './assets/logos/ibn.png', './assets/logos/sliit-creative-computing.png', './assets/logos/national-museum-colombo.png',
+  // IBN's mark for dark grounds (landing, language screen).
+  './assets/logos/ibn-on-dark.svg',
   // The repo bundle's index: fetched before this worker is in control on a
   // first visit, so it has to be fetched here too or an offline second visit
   // would have the files and no list of them.
