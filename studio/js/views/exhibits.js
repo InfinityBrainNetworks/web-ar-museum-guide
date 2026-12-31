@@ -8,7 +8,7 @@
  */
 import { h, clear, icon, toast, explain, dialog, busy, bytes, confirm } from '../ui.js';
 import { languagesOf, missing, coverage } from '../manifest.js';
-import { importBundle, readBundle, figureChanges, applyFigureChanges } from '../importer.js';
+import { importBundle, readBundle, repoChanges, applyRepoChanges } from '../importer.js';
 import { afterSave } from '../autopublish.js';
 
 export async function render(ctx) {
@@ -24,8 +24,8 @@ export async function render(ctx) {
   ctx.page.append(banner, list);
 
   ctx.setActions(
-    ctx.can('admin') ? h('button.btn', { type: 'button', title: 'Bring in 3D figures that changed in the repo (assets/content)',
-      onclick: () => updateFigures(ctx, exhibits) }, icon('cube'), 'Figures from the repo') : null,
+    ctx.can('admin') ? h('button.btn', { type: 'button', title: 'Bring in paintings, videos, 3D figures and exhibits that changed in the repo (assets/content)',
+      onclick: () => updateFromRepo(ctx, exhibits) }, icon('upload'), 'Update from the repo') : null,
     h('button.btn.primary', { type: 'button', onclick: () => addExhibit(ctx, exhibits.length) }, icon('plus'), 'New exhibit'));
 
   const draw = () => {
@@ -35,7 +35,7 @@ export async function render(ctx) {
       list.appendChild(emptyState(ctx));
       return;
     }
-    const signature = data.trackerSignature(exhibits);
+    const signature = data.trackerSignature(data.onShow(exhibits));
     if (!tracker) {
       banner.appendChild(h('div.banner.info', icon('warn'), h('div',
         h('strong', 'No tracker yet. '), 'Publishing compiles one from these photos, in this order.')));
@@ -44,7 +44,8 @@ export async function render(ctx) {
         h('strong', 'The tracker no longer matches these exhibits. '),
         'A photo or the order changed since it was compiled. Publish will recompile it first — until then the live guide keeps the old one.')));
     }
-    exhibits.forEach((ex, i) => list.appendChild(row(ctx, ex, i, languages, () => exhibits)));
+    let n = 0;
+    exhibits.forEach((ex) => list.appendChild(row(ctx, ex, ex.hidden ? null : n++, languages, () => exhibits)));
   };
 
   // The tracker and the languages can change under this list too - an import
@@ -72,6 +73,7 @@ function row(ctx, ex, i, languages, all) {
     : h('div.ex-thumb.none', icon('image'));
 
   const chips = [
+    ex.hidden ? h('span.chip.warn', 'Hidden from visitors') : null,
     gaps.length ? h('span.chip.bad', icon('warn'), 'Needs ' + gaps.join(', '))
       : h('span.chip.ok', icon('check'), 'Ready'),
     ex.media && ex.media.url ? h('span.chip', icon(ex.media.kind === 'image' ? 'image' : 'video'),
@@ -86,11 +88,18 @@ function row(ctx, ex, i, languages, all) {
 
   const node = h('div.ex-row', { draggable: true, dataset: { id: ex.id } },
     h('div.ex-grip', { title: 'Drag to reorder' }, icon('grip')),
-    h('div.ex-num', String(i + 1)),
+    h('div.ex-num', i === null ? '–' : String(i + 1)),
     thumb,
     h('div.ex-main', h('strong', ex.name), h('div.ex-chips', chips)),
     h('div.ex-actions',
       ex.model && ex.model.url ? h('a.btn.sm', { href: '#/floor/' + ex.id, title: 'Floor editor' }, icon('floor'), h('span', 'Floor')) : null,
+      h('button.btn.sm', { type: 'button', title: ex.hidden ? 'Put it back in the guide' : 'Keep it here, but leave it out of the guide',
+        onclick: async () => {
+          try {
+            await ctx.data.saveExhibit(ex.id, { hidden: !ex.hidden });
+            toast((ex.hidden ? 'Back in the gallery. ' : 'Hidden. ') + 'Publish will recompile the tracker.', 'ok');
+          } catch (err) { toast(explain(err), 'err'); }
+        } }, h('span', ex.hidden ? 'Show' : 'Hide')),
       h('a.btn.sm', { href: '#/exhibit/' + ex.id }, icon('edit'), h('span', 'Edit'))));
 
   // ---- drag to reorder
@@ -142,39 +151,40 @@ function emptyState(ctx) {
 }
 
 /**
- * The repo's assets/content has new or changed 3D figures (a developer
- * optimised them, say): show which, and on OK bring them into the cloud.
+ * The repo's assets/content has new or changed paintings, videos, 3D figures
+ * or exhibits: show which, and on OK bring them into the cloud.
  */
-async function updateFigures(ctx, exhibits) {
-  const look = busy('Comparing 3D figures', 'Reading the repo’s gallery…');
+async function updateFromRepo(ctx, exhibits) {
+  const look = busy('Comparing with the repo', 'Reading the repo’s gallery…');
   let changes;
-  try { changes = await figureChanges(exhibits); }
+  try { changes = await repoChanges(exhibits); }
   catch (err) { look.done(); toast('Could not read the repo’s gallery: ' + explain(err), 'err', 8000); return; }
   look.done();
-  if (!changes.length) { toast('Every 3D figure already matches the repo.', 'ok'); return; }
-  const verb = { added: 'New figure', changed: 'Replaced', removed: 'Figure removed', shadow: 'New shadow' };
+  if (!changes.length) { toast('Everything already matches the repo.', 'ok'); return; }
+  const verb = { new: 'New exhibit', hide: 'Hidden from visitors', painting: 'New painting and video', added: 'New figure',
+    changed: 'New figure file', removed: 'Figure removed', shadow: 'New shadow' };
   const ok = await dialog({
-    title: `${changes.length} figure${changes.length === 1 ? '' : 's'} to update`,
+    title: `${changes.length} update${changes.length === 1 ? '' : 's'} from the repo`,
     wide: true,
     build: (body) => body.append(
-      h('p', 'These exhibits have a different 3D figure, or a newly baked floor shadow, in the repo. Updating brings ' +
-        'the file in with the repo’s height, anchor, animation and shadow settings — a new figure’s old placement ' +
-        'would not fit it. A new shadow on its own changes only the shadow. Labels, video, photo and map pin stay as they are.'),
+      h('p', 'Updating brings these files in, and the artwork recognition compiled for them. A new figure comes with the ' +
+        'repo’s height, anchor, animation and shadow. Labels, narration and map pins of existing exhibits stay as they are.'),
       h('ul.figure-changes', changes.map((c) => h('li', h('strong', c.name), ' — ',
         verb[c.change], c.fileName && c.file ? h('span.faint', ' · ' + c.fileName + ' · ' + bytes(c.file.size)) : null)))),
     buttons: [{ label: 'Cancel', value: false }, { label: 'Update', kind: 'primary', value: true }],
   });
   if (!ok) return;
-  const job = busy('Updating 3D figures', 'Starting…');
+  const job = busy('Updating from the repo', 'Starting…');
   window.__studioDirty = true;
   try {
-    await applyFigureChanges(changes, (f, text) => job.set(f, text));
+    await applyRepoChanges(changes, (f, text) => job.set(f, text));
+    if (ctx.refreshExhibits) await ctx.refreshExhibits();
     job.done();
-    toast(`Updated ${changes.length} figure${changes.length === 1 ? '' : 's'}.`, 'ok', 6000);
-    afterSave('3D figures from the repo', toast);
+    toast(`Updated: ${changes.length} change${changes.length === 1 ? '' : 's'}.`, 'ok', 6000);
+    afterSave('update from the repo', toast);
   } catch (err) {
     job.done();
-    toast('Stopped: ' + explain(err), 'err', 8000);
+    toast('Stopped: ' + explain(err) + ' Nothing went live; press Update from the repo again to finish.', 'err', 8000);
   } finally {
     window.__studioDirty = false;
   }

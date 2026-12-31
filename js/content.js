@@ -591,6 +591,9 @@
         size: media.size || 0,
       }),
       details: normalizeDetails(ex.details, languages),
+      // A painting on the wall whose video, figure and story are still to come:
+      // it is recognised, and says so, and offers nothing more.
+      comingSoon: !!ex.comingSoon && !(model && (model.src || model.file)),
       model: null,
       // Where it hangs on the floor plan, as fractions of the plan's width
       // and height, or null when it is not on the map.

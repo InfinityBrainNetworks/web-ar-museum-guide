@@ -64,6 +64,97 @@ export async function readBundle() {
   return { base, bundle: await response.json() };
 }
 
+/** A painting's photo and what plays on it, uploaded: the exhibit's image and media records. */
+async function paintingOf(base, ex, folder, up, label) {
+  const targetFile = await fetchFile(base, ex.image.src, 'image/jpeg');
+  const target = await prepareTarget(targetFile);
+  const display = await up(folder, 'target', new File([target.display.blob], targetFile.name, { type: 'image/jpeg' }), label('photo'));
+  const thumb = await data.upload(folder, 'thumb', new File([target.thumb.blob], 'thumb.jpg', { type: 'image/jpeg' }));
+  const media = ex.media || ex.video || {};
+  const mediaFile = await fetchFile(base, media.src);
+  const mediaUp = await up(folder, 'media', mediaFile, label(media.kind === 'image' ? 'picture' : 'video'));
+  return {
+    image: {
+      path: display.path, url: display.url, hash: display.hash, size: display.size, fileName: display.fileName,
+      // The repo's own file, to notice when it changes: the photo is re-encoded on the way in.
+      repoHash: await data.sha256(targetFile),
+      width: target.display.width, height: target.display.height,
+      thumbPath: thumb.path, thumbUrl: thumb.url, thumbSize: thumb.size,
+    },
+    media: {
+      kind: media.kind === 'image' ? 'image' : 'video',
+      path: mediaUp.path, url: mediaUp.url, hash: mediaUp.hash, size: mediaUp.size, fileName: mediaUp.fileName,
+      type: mediaUp.type, width: media.width || 0, height: media.height || 0,
+      fit: media.fit || 'stretch', loop: media.loop !== false, restartOnFound: !!media.restartOnFound,
+      scale: typeof media.scale === 'number' ? media.scale : 1,
+      offset: media.offset || { x: 0, y: 0, z: 0.001 },
+    },
+  };
+}
+
+/** One exhibit of the repo's bundle, every file uploaded, as a cloud document. */
+async function exhibitDoc(base, ex, order, id, up, skipped, count) {
+  const folder = 'exhibits/' + id;
+  const label = (what) => `${ex.name} — ${what} (${count})`;
+
+  const painting = await paintingOf(base, ex, folder, up, label);
+
+  const doc = {
+    name: ex.name,
+    order,
+    ...painting,
+    comingSoon: !!ex.comingSoon,
+    details: {},
+    model: {},
+  };
+
+  for (const [code, d] of Object.entries(ex.details || {})) {
+    const detail = { title: String((d && d.title) || ''), html: window.ARContent.sanitizeRichText((d && d.html) || ''), audio: null };
+    if (d && d.audio && d.audio.src) {
+      // A recording that cannot be read is left out, not allowed to stop the
+      // whole import: the label still comes across, and the narration can be
+      // added again in the exhibit's Label tab.
+      try {
+        const file = await fetchFile(base, d.audio.src, 'audio/mpeg');
+        const meta = await probeAudio(file).catch(() => ({ duration: 0 }));
+        const got = await up(folder, 'audio-' + code, file, label('narration, ' + code));
+        detail.audio = { path: got.path, url: got.url, size: got.size, fileName: got.fileName, duration: meta.duration || 0 };
+      } catch (err) {
+        skipped.push(`${ex.name} (${code}): ${err.message}`);
+      }
+    }
+    doc.details[code] = detail;
+  }
+
+  const model = ex.model || {};
+  window.ARContent.MODEL_FIELDS.forEach((key) => { if (model[key] !== undefined) doc.model[key] = model[key]; });
+  if (model.src) {
+    const file = await fetchFile(base, model.src, 'model/gltf-binary');
+    const report = await inspectGlb(file).catch(() => null);
+    const got = await up(folder, 'model', file, label('3D figure'));
+    Object.assign(doc.model, { path: got.path, url: got.url, size: got.size, fileName: got.fileName, hash: got.hash });
+    if (report) doc.model.report = slimReport(report);
+    // Its prebuilt shadow travels with it, into Storage beside the figure.
+    const shadows = await repoShadows(base, model);
+    if (shadows.files.length) {
+      doc.model.shadows = await uploadShadows(shadows, (name, f) => up(folder, name, f, label('shadow')));
+    }
+    doc.model.repoSig = shadows.sig;
+  }
+  return doc;
+}
+
+/** The repo's compiled tracker, saved as matching `shown` (exhibits in order, with their photo hashes). */
+async function uploadTracker(base, bundle, shown) {
+  const mind = await fetchFile(base, bundle.mindSrc || './assets/content/targets.mind', 'application/octet-stream');
+  const tracker = await data.upload('tracker', 'targets', mind);
+  await data.saveTracker({
+    signature: data.trackerSignature(shown),
+    path: tracker.path, url: tracker.url, size: tracker.size, imported: true, count: shown.length,
+  });
+  return mind.size;
+}
+
 /**
  * onProgress(fraction, text). Resolves { exhibits, files, bytes }.
  * Needs an admin: it writes the gallery's languages into config/site.
@@ -101,86 +192,15 @@ export async function importBundle(onProgress = () => {}) {
   for (let i = 0; i < exhibits.length; i++) {
     const ex = exhibits[i];
     const id = ex.id || data.slugId(ex.name);
-    const folder = 'exhibits/' + id;
-    const label = (what) => `${ex.name} — ${what} (${i + 1} of ${exhibits.length})`;
-
-    const targetFile = await fetchFile(base, ex.image.src, 'image/jpeg');
-    const target = await prepareTarget(targetFile);
-    const display = await up(folder, 'target', new File([target.display.blob], targetFile.name, { type: 'image/jpeg' }), label('photo'));
-    const thumb = await data.upload(folder, 'thumb', new File([target.thumb.blob], 'thumb.jpg', { type: 'image/jpeg' }));
-    const media = ex.media || ex.video || {};
-    const mediaFile = await fetchFile(base, media.src);
-    const mediaUp = await up(folder, 'media', mediaFile, label(media.kind === 'image' ? 'picture' : 'video'));
-
-    const doc = {
-      name: ex.name,
-      order: i,
-      image: {
-        path: display.path, url: display.url, hash: display.hash, size: display.size, fileName: display.fileName,
-        width: target.display.width, height: target.display.height,
-        thumbPath: thumb.path, thumbUrl: thumb.url, thumbSize: thumb.size,
-      },
-      media: {
-        kind: media.kind === 'image' ? 'image' : 'video',
-        path: mediaUp.path, url: mediaUp.url, hash: mediaUp.hash, size: mediaUp.size, fileName: mediaUp.fileName,
-        type: mediaUp.type, width: media.width || 0, height: media.height || 0,
-        fit: media.fit || 'stretch', loop: media.loop !== false, restartOnFound: !!media.restartOnFound,
-        scale: typeof media.scale === 'number' ? media.scale : 1,
-        offset: media.offset || { x: 0, y: 0, z: 0.001 },
-      },
-      details: {},
-      model: {},
-    };
-
-    for (const [code, d] of Object.entries(ex.details || {})) {
-      const detail = { title: String((d && d.title) || ''), html: window.ARContent.sanitizeRichText((d && d.html) || ''), audio: null };
-      if (d && d.audio && d.audio.src) {
-        // A recording that cannot be read is left out, not allowed to stop the
-        // whole import: the label still comes across, and the narration can be
-        // added again in the exhibit's Label tab.
-        try {
-          const file = await fetchFile(base, d.audio.src, 'audio/mpeg');
-          const meta = await probeAudio(file).catch(() => ({ duration: 0 }));
-          const got = await up(folder, 'audio-' + code, file, label('narration, ' + code));
-          detail.audio = { path: got.path, url: got.url, size: got.size, fileName: got.fileName, duration: meta.duration || 0 };
-        } catch (err) {
-          done++;
-          skipped.push(`${ex.name} (${code}): ${err.message}`);
-        }
-      }
-      doc.details[code] = detail;
-    }
-
-    const model = ex.model || {};
-    window.ARContent.MODEL_FIELDS.forEach((key) => { if (model[key] !== undefined) doc.model[key] = model[key]; });
-    if (model.src) {
-      const file = await fetchFile(base, model.src, 'model/gltf-binary');
-      const report = await inspectGlb(file).catch(() => null);
-      const got = await up(folder, 'model', file, label('3D figure'));
-      Object.assign(doc.model, { path: got.path, url: got.url, size: got.size, fileName: got.fileName, hash: got.hash });
-      if (report) doc.model.report = slimReport(report);
-      // Its prebuilt shadow travels with it, into Storage beside the figure.
-      const shadows = await repoShadows(base, model);
-      if (shadows.files.length) {
-        doc.model.shadows = await uploadShadows(shadows, (name, f) => up(folder, name, f, label('shadow')));
-      }
-      doc.model.repoSig = shadows.sig;
-    }
-
+    const doc = await exhibitDoc(base, ex, i, id, up, skipped, `${i + 1} of ${exhibits.length}`);
     await writeExhibit(id, doc);
-    ids.push({ id, hash: display.hash });
+    ids.push({ id, hash: doc.image.hash });
   }
 
   // The tracker, already compiled for exactly this order and these photos.
   step('Artwork recognition');
-  const mind = await fetchFile(base, bundle.mindSrc || './assets/content/targets.mind', 'application/octet-stream');
-  const tracker = await data.upload('tracker', 'targets', mind);
+  bytes += await uploadTracker(base, bundle, ids.map((x) => ({ id: x.id, image: { hash: x.hash } })));
   done++;
-  bytes += mind.size;
-  await data.saveTracker({
-    signature: ids.map((x) => x.id + ':' + x.hash).join('|'),
-    path: tracker.path, url: tracker.url, size: tracker.size, imported: true, count: ids.length,
-  });
   onProgress(1, 'Done');
   return { exhibits: ids.length, files: jobs.length, bytes, skipped };
 }
@@ -254,6 +274,67 @@ export async function applyFigureChanges(changes, onProgress = () => {}) {
     }
     i++;
   }
+  onProgress(1, 'Done');
+}
+
+/**
+ * Everything in the repo's bundle that the cloud does not have yet: new and
+ * hidden exhibits, new paintings, and changed figures and shadows. In that
+ * order, as { id, name, change, … } with change one of 'new' | 'hide' |
+ * 'painting' | figureChanges()'s own.
+ */
+export async function repoChanges(cloudExhibits) {
+  const { base, bundle } = await readBundle();
+  const byId = new Map(cloudExhibits.map((ex) => [ex.id, ex]));
+  const out = [];
+  for (const ex of bundle.exhibits || []) {
+    const mine = byId.get(ex.id);
+    if (!mine) { out.push({ id: ex.id, name: ex.name, change: 'new', ex }); continue; }
+    const photo = await fetchFile(base, ex.image.src, 'image/jpeg');
+    const media = await fetchFile(base, ex.media.src);
+    const same = mine.image && mine.image.repoHash === await data.sha256(photo) &&
+      mine.media && mine.media.hash === await data.sha256(media);
+    if (!same) out.push({ id: ex.id, name: mine.name, change: 'painting', ex, file: media, fileName: media.name });
+  }
+  for (const ex of bundle.hiddenExhibits || []) {
+    const mine = byId.get(ex.id);
+    if (mine && !mine.hidden) out.push({ id: ex.id, name: mine.name, change: 'hide' });
+  }
+  return out.concat(await figureChanges(cloudExhibits));
+}
+
+/** Bring those in. The guide keeps its live release until all of it is done and published. */
+export async function applyRepoChanges(changes, onProgress = () => {}) {
+  const { base, bundle } = await readBundle();
+  const gallery = changes.filter((c) => ['new', 'hide', 'painting'].includes(c.change));
+  const figures = changes.filter((c) => !gallery.includes(c));
+  const skipped = [];
+  const share = gallery.length / changes.length;
+  for (let i = 0; i < gallery.length; i++) {
+    const c = gallery[i];
+    const count = `${i + 1} of ${gallery.length}`;
+    const up = (folder, kind, file, text) => {
+      onProgress(share * i / gallery.length, text);
+      return data.upload(folder, kind, file, (f) => onProgress(share * (i + f) / gallery.length, text));
+    };
+    if (c.change === 'hide') await data.saveExhibit(c.id, { hidden: true });
+    else if (c.change === 'new') await writeExhibit(c.id, await exhibitDoc(base, c.ex, 1000 + i, c.id, up, skipped, count));
+    else await data.saveExhibit(c.id, await paintingOf(base, c.ex, 'exhibits/' + c.id, up, (what) => `${c.name} — ${what} (${count})`));
+  }
+  if (gallery.length) {
+    // The repo's order, then anything only the Studio has, then what is hidden.
+    onProgress(share, 'Artwork recognition');
+    const ids = (bundle.exhibits || []).map((ex) => ex.id);
+    const place = (ex) => (ex.hidden ? 2000 : ids.includes(ex.id) ? ids.indexOf(ex.id) : 1000);
+    const all = (await data.listExhibits()).map((ex, i) => ({ ex, i }))
+      .sort((a, b) => place(a.ex) - place(b.ex) || a.i - b.i).map((x) => x.ex);
+    await data.reorder(all.map((ex) => ex.id));
+    // The repo's tracker fits only the repo's gallery; otherwise Publish compiles one.
+    const shown = data.onShow(all);
+    if (shown.map((ex) => ex.id).join('|') === ids.join('|')) await uploadTracker(base, bundle, shown);
+  }
+  if (figures.length) await applyFigureChanges(figures, (f, text) => onProgress(share + (1 - share) * f, text));
+  if (skipped.length) throw new Error('some narration could not be read: ' + skipped.join('; '));
   onProgress(1, 'Done');
 }
 

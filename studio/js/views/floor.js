@@ -90,6 +90,13 @@ export async function render(ctx) {
   }
   loading.remove();
   stage.setState(state);
+  // Fitted by js/placement.js; measured again here by three.js itself. If the
+  // two ever disagree, visitors would meet a giant or a doll - say so now.
+  const drawn = stage.drawnHeight();
+  const meant = (state.heightMeters || 1) * (state.scale || 1);
+  if (Math.abs(drawn / meant - 1) > 0.05) {
+    toast(`This figure is drawn ${drawn.toFixed(2)} m tall instead of ${meant.toFixed(2)} m. Do not publish it — ask the 3D team to apply all scales and export it again.`, 'err', 20000);
+  }
   if (stage.mixer) stage.seek(0);
   stage.view('visitor');
   window.__stage = stage;   // for the console, and the end-to-end tests

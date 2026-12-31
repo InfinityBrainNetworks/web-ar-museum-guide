@@ -1,6 +1,6 @@
 {
   "version": 2,
-  "generated": "2026-11-03T09:00:00.000Z",
+  "generated": "2027-01-01T02:30:00.000Z",
   "mindSrc": "./assets/content/targets.mind",
   "languages": [
     {
@@ -42,13 +42,13 @@
       "image": {
         "src": "./assets/content/ex04-two-apsaras-among-the-clouds-target.jpg",
         "width": 1024,
-        "height": 468
+        "height": 648
       },
       "media": {
         "kind": "video",
         "src": "./assets/content/ex04-two-apsaras-among-the-clouds-video.mp4",
-        "width": 960,
-        "height": 440,
+        "width": 1024,
+        "height": 648,
         "fit": "stretch",
         "loop": true,
         "restartOnFound": false,
@@ -125,13 +125,13 @@
       "image": {
         "src": "./assets/content/ex05-the-apsara-with-the-red-lily-target.jpg",
         "width": 1024,
-        "height": 745
+        "height": 648
       },
       "media": {
         "kind": "video",
         "src": "./assets/content/ex05-the-apsara-with-the-red-lily-video.mp4",
-        "width": 960,
-        "height": 698,
+        "width": 1024,
+        "height": 648,
         "fit": "stretch",
         "loop": true,
         "restartOnFound": false,
@@ -208,13 +208,13 @@
       "image": {
         "src": "./assets/content/ex06-flowers-falling-from-the-clouds-target.jpg",
         "width": 1024,
-        "height": 702
+        "height": 648
       },
       "media": {
         "kind": "video",
         "src": "./assets/content/ex06-flowers-falling-from-the-clouds-video.mp4",
-        "width": 960,
-        "height": 658,
+        "width": 1024,
+        "height": 648,
         "fit": "stretch",
         "loop": true,
         "restartOnFound": false,
@@ -291,13 +291,13 @@
       "image": {
         "src": "./assets/content/ex07-two-ladies-of-kasyapas-court-target.jpg",
         "width": 1024,
-        "height": 812
+        "height": 648
       },
       "media": {
         "kind": "video",
         "src": "./assets/content/ex07-two-ladies-of-kasyapas-court-video.mp4",
-        "width": 960,
-        "height": 762,
+        "width": 1024,
+        "height": 648,
         "fit": "stretch",
         "loop": true,
         "restartOnFound": false,
@@ -373,14 +373,14 @@
       "targetIndex": 4,
       "image": {
         "src": "./assets/content/ex08-the-queen-of-kasyapa-target.jpg",
-        "width": 904,
-        "height": 1024
+        "width": 1024,
+        "height": 648
       },
       "media": {
         "kind": "video",
         "src": "./assets/content/ex08-the-queen-of-kasyapa-video.mp4",
-        "width": 848,
-        "height": 960,
+        "width": 1024,
+        "height": 648,
         "fit": "stretch",
         "loop": true,
         "restartOnFound": false,
@@ -456,14 +456,14 @@
       "targetIndex": 5,
       "image": {
         "src": "./assets/content/ex09-the-apsara-in-the-white-blouse-target.jpg",
-        "width": 921,
-        "height": 1024
+        "width": 1024,
+        "height": 648
       },
       "media": {
         "kind": "video",
         "src": "./assets/content/ex09-the-apsara-in-the-white-blouse-video.mp4",
-        "width": 864,
-        "height": 960,
+        "width": 1024,
+        "height": 648,
         "fit": "stretch",
         "loop": true,
         "restartOnFound": false,
@@ -533,6 +533,288 @@
         "shadowOpacity": 0.8
       }
     },
+    {
+      "id": "sigiriya-ex13",
+      "name": "Exhibit 13 · The Queen and Her Maid",
+      "targetIndex": 6,
+      "image": {
+        "src": "./assets/content/ex13-the-queen-and-her-maid-target.jpg",
+        "width": 1024,
+        "height": 648
+      },
+      "media": {
+        "kind": "video",
+        "src": "./assets/content/ex13-the-queen-and-her-maid-video.mp4",
+        "width": 1024,
+        "height": 648,
+        "fit": "stretch",
+        "loop": true,
+        "restartOnFound": false,
+        "scale": 1,
+        "offset": {
+          "x": 0,
+          "y": 0,
+          "z": 0.001
+        }
+      },
+      "details": {
+        "en": {
+          "title": "The Queen and Her Maid",
+          "html": "<h3>Apsaras · Sigiriya, 5th Century AC</h3><p>Ladies of the court of Kasyapa, queen and maid, assuming the forms of apsaras, floating through clouds possibly to the shrine at Pidurangala. The gold complexioned queen carries sapu (campaka) flowers, the dark-complexioned maid, dressed in red blouse, carries a box perhaps filled with ritual objects.</p>",
+          "audio": {
+            "src": "./assets/content/ex13-the-queen-and-her-maid-en.mp3"
+          }
+        },
+        "si": {
+          "title": "බිසව සහ සේවිකාව",
+          "html": "<h3>අප්සරාවන් (ක්‍රි.ව. 5 වන සියවස, සීගිරිය)</h3><p>දිව්‍යමය වේශය ගෙන වලාකුළු අතරින් පිදුරංගල විහාරයට යන කාශ්‍යප රජුගේ “බිසව” සහ “සේවිකාව”. රන්වන් පැහැගත්තී සපුමල් ගෙන සිටින්නීය. රතු පැහැති සැට්ටයකින් සැරසුණු නිල් පැහැගත් කත රැගෙන යන්නේ පූජා භාණ්ඩ සහිත මංජුසාවක් විය හැකිය.</p>",
+          "audio": null
+        },
+        "ta": {
+          "title": "அரசி மற்றும் பணிப்பெண்",
+          "html": "<h3>தேவகன்னிகைகள் (கி.பி. 5 ஆம் நூற்றாண்டு - சீகிரியா)</h3><p>தெய்வீக வேசத்தைக் கொண்டு மேகங்களிடையால் பிதுரங்கல விகாரைக்கு போகின்ற காச்சியப்பன் மன்னரின் அரசி மற்றும் பணிப்பெண். பொன் நிறமான பெண் சென்பகப் பூக்களை கொண்டிருப்பதுடன், சிவப்பு நிற மார்புக்கச்சை அணிந்து மார்பை மறைத்திருக்கும் பெண் பூசைப் பொருட்கள் அடங்கிய பெட்டியை கையில் கொண்டுள்ளார்.</p>",
+          "audio": null
+        },
+        "ko": {
+          "title": "왕비와 시녀",
+          "html": "<h3>압사라스 (시기리야, 서기 5세기)</h3><p>압사라스의 모습을 취한 카샤파 왕 궁정의 여인들, 곧 왕비와 시녀가 구름 사이를 떠다니며 아마도 피두랑갈라의 사당으로 향하고 있습니다. 황금빛 피부의 왕비는 사푸(참파카) 꽃을 들고 있으며, 붉은 블라우스를 입은 피부가 검은 시녀는 의례용 물품이 들어 있을 것으로 보이는 상자를 들고 있습니다.</p>",
+          "audio": null
+        },
+        "zh": {
+          "title": "王后与侍女",
+          "html": "<h3>天女（阿卜娑罗）（锡吉里耶，公元5世纪）</h3><p>迦叶波王宫廷中的女子——王后与侍女——化身为天女，飘游于云间，或许正前往皮杜兰加拉的圣殿。金色肌肤的王后手持沙普（黄玉兰）花；肤色较深的侍女身着红色上衣，捧着一只可能盛放祭祀用品的匣子。</p>",
+          "audio": null
+        },
+        "ja": {
+          "title": "王妃と侍女",
+          "html": "<h3>アプサラス（シギリヤ、5世紀）</h3><p>アプサラスの姿をとったカッサパ王の宮廷の女性たち、すなわち王妃と侍女が、雲の間を漂いながら、おそらくピドゥランガラの聖所へ向かっています。黄金色の肌の王妃はサプ（チャンパカ）の花を持ち、赤いブラウスを着た肌の色の濃い侍女は、儀礼用の品々が入っていると思われる箱を持っています。</p>",
+          "audio": null
+        }
+      },
+      "model": {
+        "src": "./assets/content/ex13-the-queen-and-her-maid-scene.glb",
+        "heightMeters": 1.6,
+        "lighting": "baked",
+        "playClip": true,
+        "loopClip": false,
+        "shadows": [
+          {
+            "s": "image",
+            "src": "./assets/content/ex13-the-queen-and-her-maid-scene-shadow.png",
+            "n": "ex13-the-queen-and-her-maid-scene-shadow.png",
+            "x": 0,
+            "z": 0,
+            "w": 2.273,
+            "d": 2.273,
+            "r": 0,
+            "o": 1,
+            "c": "#000000"
+          }
+        ],
+        "shadowFollow": true,
+        "shadowScale": 1,
+        "shadowOpacity": 0.8
+      }
+    },
+    {
+      "id": "sigiriya-ex41",
+      "name": "Exhibit 41 · The Lion Flag",
+      "targetIndex": 7,
+      "image": {
+        "src": "./assets/content/ex41-the-lion-flag-target.jpg",
+        "width": 1024,
+        "height": 648
+      },
+      "media": {
+        "kind": "video",
+        "src": "./assets/content/ex41-the-lion-flag-video.mp4",
+        "width": 1024,
+        "height": 648,
+        "fit": "stretch",
+        "loop": true,
+        "restartOnFound": false,
+        "scale": 1,
+        "offset": {
+          "x": 0,
+          "y": 0,
+          "z": 0.001
+        }
+      },
+      "details": {
+        "en": {
+          "title": "The Lion Flag",
+          "html": "<h3>Lion · Lankatilaka Vihara, Kandy, 14th Century AC</h3><p>The large figure of lion in a flag discovered recently from an inner layer of plaster by the Central Cultural Fund. The painting is a significant sample of the painting tradition of the 14th century.</p>",
+          "audio": {
+            "src": "./assets/content/ex41-the-lion-flag-en.mp3"
+          }
+        },
+        "si": {
+          "title": "සිංහ ධ්වජය",
+          "html": "<h3>සිංහ රූපය (ලංකාතිලක විහාරය, මහනුවර, ක්‍රි.ව. 14 වන සියවස)</h3><p>මෑතදී මධ්‍යම සංස්කෘතික අරමුදල මගින් විහාර මණ්ඩප බිත්තිය පිහිටි තලයකින් පාදා තහවුරු කළ ධ්වජයක චිත්‍රයකි. තුදුස්වන සියවසෙහි පැවති බිතුසිතුවම් සම්ප්‍රදායය පිළිබඳ වැදගත් නිදසුනකි.</p>",
+          "audio": null
+        },
+        "ta": {
+          "title": "சிங்கக் கொடி",
+          "html": "<h3>சிங்க உருவம் (லங்காதிலக விகாரை, கண்டி, கி.பி. 14 ஆம் நூற்றாண்டு)</h3><p>அண்மைக்காலத்தில், மத்திய கலாசார நிதியத்தினால், விகாரை மண்டப சுவர் சாந்துக் கலவை தலமொன்றினுள் இருந்து வெளிப்படுத்தி நிலைப்படுத்திய ஒரு சிங்கக் கொடியின் ஓவியம். 14ஆம் நூற்றாண்டில் நிலவிய ஓவிய நடை பற்றிய முக்கியமான ஒரு எடுத்துக்காட்டாகும்.</p>",
+          "audio": null
+        },
+        "ko": {
+          "title": "사자 깃발",
+          "html": "<h3>사자 (란카틸라카 비하라, 캔디, 서기 14세기)</h3><p>중앙문화기금이 최근 회벽의 안쪽 층에서 발견한, 깃발에 그려진 커다란 사자상입니다. 이 그림은 14세기의 회화 전통을 보여 주는 중요한 사례입니다.</p>",
+          "audio": null
+        },
+        "zh": {
+          "title": "狮子旗",
+          "html": "<h3>狮子（兰卡蒂拉卡寺，康提，公元14世纪）</h3><p>中央文化基金近期于灰泥内层发现的旗帜上的巨幅狮子图像。此画是14世纪绘画传统的重要例证。</p>",
+          "audio": null
+        },
+        "ja": {
+          "title": "獅子の旗",
+          "html": "<h3>獅子（ランカティラカ寺院、キャンディ、14世紀）</h3><p>中央文化基金によって近年、漆喰の内層から発見された旗に描かれた大きな獅子の図像です。この絵画は14世紀の絵画の伝統を示す重要な作例です。</p>",
+          "audio": null
+        }
+      },
+      "model": {
+        "src": "./assets/content/ex41-the-lion-flag-model.glb",
+        "heightMeters": 1.3,
+        "lighting": "baked",
+        "playClip": true,
+        "loopClip": false,
+        "shadows": [
+          {
+            "s": "image",
+            "src": "./assets/content/ex41-the-lion-flag-model-shadow.png",
+            "n": "ex41-the-lion-flag-model-shadow.png",
+            "x": 0,
+            "z": 0,
+            "w": 2.402,
+            "d": 2.402,
+            "r": 0,
+            "o": 1,
+            "c": "#000000"
+          }
+        ],
+        "shadowFollow": true,
+        "shadowScale": 1,
+        "shadowOpacity": 0.8
+      }
+    },
+    {
+      "id": "sigiriya-new-cave-scene",
+      "name": "Details coming soon · New exhibit 1",
+      "targetIndex": 8,
+      "image": {
+        "src": "./assets/content/new-cave-scene-target.jpg",
+        "width": 1024,
+        "height": 648
+      },
+      "media": {
+        "kind": "video",
+        "src": "./assets/content/new-cave-scene-video.mp4",
+        "width": 1024,
+        "height": 648,
+        "fit": "stretch",
+        "loop": true,
+        "restartOnFound": false,
+        "scale": 1,
+        "offset": {
+          "x": 0,
+          "y": 0,
+          "z": 0.001
+        }
+      },
+      "details": {
+        "en": {
+          "title": "New exhibit 1",
+          "html": "<h3>Details coming soon</h3><p>The story of this painting is being written. Please come back soon.</p>",
+          "audio": null
+        },
+        "si": {
+          "title": "නව ප්‍රදර්ශනය 1",
+          "html": "<h3>විස්තර ළඟදීම</h3><p>මෙම සිතුවමේ විස්තර සකස් වෙමින් පවතී. කරුණාකර නැවත පැමිණෙන්න.</p>",
+          "audio": null
+        },
+        "ta": {
+          "title": "புதிய காட்சிப்பொருள் 1",
+          "html": "<h3>விவரங்கள் விரைவில்</h3><p>இந்த ஓவியத்தின் விவரங்கள் தயாராகி வருகின்றன. விரைவில் மீண்டும் வாருங்கள்.</p>",
+          "audio": null
+        },
+        "ko": {
+          "title": "새 전시 1",
+          "html": "<h3>자세한 내용 준비 중</h3><p>이 그림의 설명을 준비하고 있습니다. 곧 다시 찾아 주세요.</p>",
+          "audio": null
+        },
+        "zh": {
+          "title": "新展品 1",
+          "html": "<h3>详情即将推出</h3><p>这幅画的介绍正在准备中，敬请期待。</p>",
+          "audio": null
+        },
+        "ja": {
+          "title": "新しい展示 1",
+          "html": "<h3>詳細は近日公開</h3><p>この絵の解説は準備中です。しばらくお待ちください。</p>",
+          "audio": null
+        }
+      }
+    },
+    {
+      "id": "sigiriya-new-blue-flower",
+      "name": "Details coming soon · New exhibit 2",
+      "targetIndex": 9,
+      "image": {
+        "src": "./assets/content/new-blue-flower-target.jpg",
+        "width": 1024,
+        "height": 648
+      },
+      "media": {
+        "kind": "video",
+        "src": "./assets/content/new-blue-flower-video.mp4",
+        "width": 1024,
+        "height": 648,
+        "fit": "stretch",
+        "loop": true,
+        "restartOnFound": false,
+        "scale": 1,
+        "offset": {
+          "x": 0,
+          "y": 0,
+          "z": 0.001
+        }
+      },
+      "details": {
+        "en": {
+          "title": "New exhibit 2",
+          "html": "<h3>Details coming soon</h3><p>The story of this painting is being written. Please come back soon.</p>",
+          "audio": null
+        },
+        "si": {
+          "title": "නව ප්‍රදර්ශනය 2",
+          "html": "<h3>විස්තර ළඟදීම</h3><p>මෙම සිතුවමේ විස්තර සකස් වෙමින් පවතී. කරුණාකර නැවත පැමිණෙන්න.</p>",
+          "audio": null
+        },
+        "ta": {
+          "title": "புதிய காட்சிப்பொருள் 2",
+          "html": "<h3>விவரங்கள் விரைவில்</h3><p>இந்த ஓவியத்தின் விவரங்கள் தயாராகி வருகின்றன. விரைவில் மீண்டும் வாருங்கள்.</p>",
+          "audio": null
+        },
+        "ko": {
+          "title": "새 전시 2",
+          "html": "<h3>자세한 내용 준비 중</h3><p>이 그림의 설명을 준비하고 있습니다. 곧 다시 찾아 주세요.</p>",
+          "audio": null
+        },
+        "zh": {
+          "title": "新展品 2",
+          "html": "<h3>详情即将推出</h3><p>这幅画的介绍正在准备中，敬请期待。</p>",
+          "audio": null
+        },
+        "ja": {
+          "title": "新しい展示 2",
+          "html": "<h3>詳細は近日公開</h3><p>この絵の解説は準備中です。しばらくお待ちください。</p>",
+          "audio": null
+        }
+      }
+    }
+  ],
+  "hiddenExhibits": [
     {
       "id": "sigiriya-ex10",
       "name": "Exhibit 10 · A Golden Apsara",
@@ -606,172 +888,6 @@
             "z": 0,
             "w": 1.736,
             "d": 1.736,
-            "r": 0,
-            "o": 1,
-            "c": "#000000"
-          }
-        ],
-        "shadowFollow": true,
-        "shadowScale": 1,
-        "shadowOpacity": 0.8
-      }
-    },
-    {
-      "id": "sigiriya-ex13",
-      "name": "Exhibit 13 · The Queen and Her Maid",
-      "targetIndex": 7,
-      "image": {
-        "src": "./assets/content/ex13-the-queen-and-her-maid-target.jpg",
-        "width": 1024,
-        "height": 696
-      },
-      "media": {
-        "kind": "video",
-        "src": "./assets/content/ex13-the-queen-and-her-maid-video.mp4",
-        "width": 960,
-        "height": 652,
-        "fit": "stretch",
-        "loop": true,
-        "restartOnFound": false,
-        "scale": 1,
-        "offset": {
-          "x": 0,
-          "y": 0,
-          "z": 0.001
-        }
-      },
-      "details": {
-        "en": {
-          "title": "The Queen and Her Maid",
-          "html": "<h3>Apsaras · Sigiriya, 5th Century AC</h3><p>Ladies of the court of Kasyapa, queen and maid, assuming the forms of apsaras, floating through clouds possibly to the shrine at Pidurangala. The gold complexioned queen carries sapu (campaka) flowers, the dark-complexioned maid, dressed in red blouse, carries a box perhaps filled with ritual objects.</p>",
-          "audio": {
-            "src": "./assets/content/ex13-the-queen-and-her-maid-en.mp3"
-          }
-        },
-        "si": {
-          "title": "බිසව සහ සේවිකාව",
-          "html": "<h3>අප්සරාවන් (ක්‍රි.ව. 5 වන සියවස, සීගිරිය)</h3><p>දිව්‍යමය වේශය ගෙන වලාකුළු අතරින් පිදුරංගල විහාරයට යන කාශ්‍යප රජුගේ “බිසව” සහ “සේවිකාව”. රන්වන් පැහැගත්තී සපුමල් ගෙන සිටින්නීය. රතු පැහැති සැට්ටයකින් සැරසුණු නිල් පැහැගත් කත රැගෙන යන්නේ පූජා භාණ්ඩ සහිත මංජුසාවක් විය හැකිය.</p>",
-          "audio": null
-        },
-        "ta": {
-          "title": "அரசி மற்றும் பணிப்பெண்",
-          "html": "<h3>தேவகன்னிகைகள் (கி.பி. 5 ஆம் நூற்றாண்டு - சீகிரியா)</h3><p>தெய்வீக வேசத்தைக் கொண்டு மேகங்களிடையால் பிதுரங்கல விகாரைக்கு போகின்ற காச்சியப்பன் மன்னரின் அரசி மற்றும் பணிப்பெண். பொன் நிறமான பெண் சென்பகப் பூக்களை கொண்டிருப்பதுடன், சிவப்பு நிற மார்புக்கச்சை அணிந்து மார்பை மறைத்திருக்கும் பெண் பூசைப் பொருட்கள் அடங்கிய பெட்டியை கையில் கொண்டுள்ளார்.</p>",
-          "audio": null
-        },
-        "ko": {
-          "title": "왕비와 시녀",
-          "html": "<h3>압사라스 (시기리야, 서기 5세기)</h3><p>압사라스의 모습을 취한 카샤파 왕 궁정의 여인들, 곧 왕비와 시녀가 구름 사이를 떠다니며 아마도 피두랑갈라의 사당으로 향하고 있습니다. 황금빛 피부의 왕비는 사푸(참파카) 꽃을 들고 있으며, 붉은 블라우스를 입은 피부가 검은 시녀는 의례용 물품이 들어 있을 것으로 보이는 상자를 들고 있습니다.</p>",
-          "audio": null
-        },
-        "zh": {
-          "title": "王后与侍女",
-          "html": "<h3>天女（阿卜娑罗）（锡吉里耶，公元5世纪）</h3><p>迦叶波王宫廷中的女子——王后与侍女——化身为天女，飘游于云间，或许正前往皮杜兰加拉的圣殿。金色肌肤的王后手持沙普（黄玉兰）花；肤色较深的侍女身着红色上衣，捧着一只可能盛放祭祀用品的匣子。</p>",
-          "audio": null
-        },
-        "ja": {
-          "title": "王妃と侍女",
-          "html": "<h3>アプサラス（シギリヤ、5世紀）</h3><p>アプサラスの姿をとったカッサパ王の宮廷の女性たち、すなわち王妃と侍女が、雲の間を漂いながら、おそらくピドゥランガラの聖所へ向かっています。黄金色の肌の王妃はサプ（チャンパカ）の花を持ち、赤いブラウスを着た肌の色の濃い侍女は、儀礼用の品々が入っていると思われる箱を持っています。</p>",
-          "audio": null
-        }
-      },
-      "model": {
-        "src": "./assets/content/ex13-the-queen-and-her-maid-scene.glb",
-        "heightMeters": 1.6,
-        "lighting": "baked",
-        "playClip": true,
-        "loopClip": false,
-        "shadows": [
-          {
-            "s": "image",
-            "src": "./assets/content/ex13-the-queen-and-her-maid-scene-shadow.png",
-            "n": "ex13-the-queen-and-her-maid-scene-shadow.png",
-            "x": 0,
-            "z": 0,
-            "w": 2.273,
-            "d": 2.273,
-            "r": 0,
-            "o": 1,
-            "c": "#000000"
-          }
-        ],
-        "shadowFollow": true,
-        "shadowScale": 1,
-        "shadowOpacity": 0.8
-      }
-    },
-    {
-      "id": "sigiriya-ex41",
-      "name": "Exhibit 41 · The Lion Flag",
-      "targetIndex": 8,
-      "image": {
-        "src": "./assets/content/ex41-the-lion-flag-target.jpg",
-        "width": 1024,
-        "height": 626
-      },
-      "media": {
-        "kind": "video",
-        "src": "./assets/content/ex41-the-lion-flag-video.mp4",
-        "width": 960,
-        "height": 588,
-        "fit": "stretch",
-        "loop": true,
-        "restartOnFound": false,
-        "scale": 1,
-        "offset": {
-          "x": 0,
-          "y": 0,
-          "z": 0.001
-        }
-      },
-      "details": {
-        "en": {
-          "title": "The Lion Flag",
-          "html": "<h3>Lion · Lankatilaka Vihara, Kandy, 14th Century AC</h3><p>The large figure of lion in a flag discovered recently from an inner layer of plaster by the Central Cultural Fund. The painting is a significant sample of the painting tradition of the 14th century.</p>",
-          "audio": {
-            "src": "./assets/content/ex41-the-lion-flag-en.mp3"
-          }
-        },
-        "si": {
-          "title": "සිංහ ධ්වජය",
-          "html": "<h3>සිංහ රූපය (ලංකාතිලක විහාරය, මහනුවර, ක්‍රි.ව. 14 වන සියවස)</h3><p>මෑතදී මධ්‍යම සංස්කෘතික අරමුදල මගින් විහාර මණ්ඩප බිත්තිය පිහිටි තලයකින් පාදා තහවුරු කළ ධ්වජයක චිත්‍රයකි. තුදුස්වන සියවසෙහි පැවති බිතුසිතුවම් සම්ප්‍රදායය පිළිබඳ වැදගත් නිදසුනකි.</p>",
-          "audio": null
-        },
-        "ta": {
-          "title": "சிங்கக் கொடி",
-          "html": "<h3>சிங்க உருவம் (லங்காதிலக விகாரை, கண்டி, கி.பி. 14 ஆம் நூற்றாண்டு)</h3><p>அண்மைக்காலத்தில், மத்திய கலாசார நிதியத்தினால், விகாரை மண்டப சுவர் சாந்துக் கலவை தலமொன்றினுள் இருந்து வெளிப்படுத்தி நிலைப்படுத்திய ஒரு சிங்கக் கொடியின் ஓவியம். 14ஆம் நூற்றாண்டில் நிலவிய ஓவிய நடை பற்றிய முக்கியமான ஒரு எடுத்துக்காட்டாகும்.</p>",
-          "audio": null
-        },
-        "ko": {
-          "title": "사자 깃발",
-          "html": "<h3>사자 (란카틸라카 비하라, 캔디, 서기 14세기)</h3><p>중앙문화기금이 최근 회벽의 안쪽 층에서 발견한, 깃발에 그려진 커다란 사자상입니다. 이 그림은 14세기의 회화 전통을 보여 주는 중요한 사례입니다.</p>",
-          "audio": null
-        },
-        "zh": {
-          "title": "狮子旗",
-          "html": "<h3>狮子（兰卡蒂拉卡寺，康提，公元14世纪）</h3><p>中央文化基金近期于灰泥内层发现的旗帜上的巨幅狮子图像。此画是14世纪绘画传统的重要例证。</p>",
-          "audio": null
-        },
-        "ja": {
-          "title": "獅子の旗",
-          "html": "<h3>獅子（ランカティラカ寺院、キャンディ、14世紀）</h3><p>中央文化基金によって近年、漆喰の内層から発見された旗に描かれた大きな獅子の図像です。この絵画は14世紀の絵画の伝統を示す重要な作例です。</p>",
-          "audio": null
-        }
-      },
-      "model": {
-        "src": "./assets/content/ex41-the-lion-flag-model.glb",
-        "heightMeters": 1.3,
-        "lighting": "baked",
-        "playClip": true,
-        "loopClip": false,
-        "shadows": [
-          {
-            "s": "image",
-            "src": "./assets/content/ex41-the-lion-flag-model-shadow.png",
-            "n": "ex41-the-lion-flag-model-shadow.png",
-            "x": 0,
-            "z": 0,
-            "w": 2.402,
-            "d": 2.402,
             "r": 0,
             "o": 1,
             "c": "#000000"

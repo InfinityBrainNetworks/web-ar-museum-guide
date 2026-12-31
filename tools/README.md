@@ -45,5 +45,18 @@ soft one - the shadow of a broad gallery light. It writes
 (one picture shadow that turns and scales with the figure).
 
 Re-run it whenever a figure changes, commit the pictures, then in the Studio
-use Exhibits > **Figures from the repo**: it uploads the new shadows into
+use Exhibits > **Update from the repo**: it uploads the new shadows into
 Storage with their figures (a re-baked shadow alone counts as a change).
+
+## Living paintings
+
+`living_painting.py` puts a video made in Google Flow (or a tool like it) back
+into its painting, so that it lies exactly on the print:
+
+```bash
+python living_painting.py painting.png flow.mp4 out.mp4 --box 0 .2185 1 .563 --strip .5
+```
+
+Give Flow the painting as both first and last picture. `--box` is where the
+painting sits in Flow's 16:9 frame, `--strip` how much of its height that shows,
+`--still` an area that must not move. Needs opencv-python, numpy and ffmpeg.

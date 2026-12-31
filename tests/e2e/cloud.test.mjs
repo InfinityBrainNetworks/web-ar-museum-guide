@@ -102,12 +102,12 @@ test('the first account claims the Studio and imports the deployed gallery', asy
   const page = await studio('owner@gmail.com');
   await until(page, () => /Claim this Studio/.test(document.body.innerText), { what: 'the claim offer' });
   await click(page, 'Claim this Studio');
-  await until(page, () => /Import the 9 deployed exhibits/.test(document.body.innerText), { timeout: 20000, what: 'the empty gallery' });
-  await click(page, 'Import the 9 deployed exhibits');
+  await until(page, () => /Import the 10 deployed exhibits/.test(document.body.innerText), { timeout: 20000, what: 'the empty gallery' });
+  await click(page, 'Import the 10 deployed exhibits');
   await until(page, () => Array.from(document.querySelectorAll('.dialog-foot button')).some((b) => b.textContent === 'Import'));
   await click(page, 'Import', '.dialog-foot button');
-  await until(page, () => document.querySelectorAll('.ex-row').length === 9 && !document.querySelector('.busy'),
-    { timeout: 180000, what: 'nine exhibits' });
+  await until(page, () => document.querySelectorAll('.ex-row').length === 10 && !document.querySelector('.busy'),
+    { timeout: 180000, what: 'ten exhibits' });
   const banner = await page.evaluate(() => document.querySelector('.banner') ? document.querySelector('.banner').textContent : '');
   assert.equal(banner, '', 'the imported tracker should match the imported order');
   await page.close();
@@ -121,20 +121,58 @@ test('figures that changed in the repo come into the cloud from one button', asy
     body: JSON.stringify({ fields: { model: { mapValue: { fields: {} } } } }),
   });
   const page = await studio('owner@gmail.com', '#/exhibits');
-  await until(page, () => document.querySelectorAll('.ex-list > *').length === 9, { timeout: 30000, what: 'the list' });
-  await click(page, 'Figures from the repo');
-  await until(page, () => /1 figure to update/.test(document.body.innerText), { timeout: 60000, what: 'the comparison' });
+  await until(page, () => document.querySelectorAll('.ex-list > *').length === 10, { timeout: 30000, what: 'the list' });
+  await click(page, 'Update from the repo');
+  await until(page, () => /1 update from the repo/.test(document.body.innerText), { timeout: 60000, what: 'the comparison' });
   assert.match(await page.evaluate(() => document.querySelector('.figure-changes').innerText), /Two Apsaras.*New figure.*ex04-two-apsaras-among-the-clouds-scene\.glb/s);
   await click(page, 'Update', '.dialog-foot button');
-  await until(page, () => /Updated 1 figure/.test(document.body.innerText), { timeout: 60000, what: 'the update' });
+  await until(page, () => /Updated: 1 change/.test(document.body.innerText), { timeout: 60000, what: 'the update' });
   const model = await (await fetch(doc, { headers: { Authorization: 'Bearer owner' } })).json();
   const m = model.fields.model.mapValue.fields;
   assert.equal(m.fileName.stringValue, 'ex04-two-apsaras-among-the-clouds-scene.glb');
   assert.equal(m.heightMeters.doubleValue, 1.6);
   // A second look finds nothing left to do.
-  await click(page, 'Figures from the repo');
-  await until(page, () => /Every 3D figure already matches the repo/.test(document.body.innerText), { timeout: 60000, what: 'all matching' });
+  await click(page, 'Update from the repo');
+  await until(page, () => /Everything already matches the repo/.test(document.body.innerText), { timeout: 60000, what: 'all matching' });
   await page.close();
+});
+
+test('a gallery from before the new wall frames is brought up to date by the same button, and goes live', async () => {
+  const docs = `http://127.0.0.1:8080/v1/projects/${PROJECT}/databases/(default)/documents/`;
+  const auth = { Authorization: 'Bearer owner', 'Content-Type': 'application/json' };
+  const get = async (p) => (await fetch(docs + p, { headers: auth })).json();
+  // As the live gallery was: exhibit 10 on show, two paintings unknown, and
+  // photos imported before the Studio kept the repo's own hash.
+  const nine = await get('exhibits/sigiriya-ex09');
+  nine.fields.name = { stringValue: 'Exhibit 10 · A Golden Apsara' };
+  await fetch(docs + 'exhibits/sigiriya-ex10', { method: 'PATCH', headers: auth, body: JSON.stringify({ fields: { ...nine.fields, order: { integerValue: '6' } } }) });
+  for (const id of ['sigiriya-new-cave-scene', 'sigiriya-new-blue-flower']) await fetch(docs + 'exhibits/' + id, { method: 'DELETE', headers: auth });
+  const four = await get('exhibits/sigiriya-ex04');
+  delete four.fields.image.mapValue.fields.repoHash;
+  four.fields.details.mapValue.fields.en.mapValue.fields.title = { stringValue: 'A title corrected in the Studio' };
+  await fetch(docs + 'exhibits/sigiriya-ex04', { method: 'PATCH', headers: auth, body: JSON.stringify({ fields: four.fields }) });
+
+  const page = await studio('owner@gmail.com', '#/exhibits');
+  await until(page, () => document.querySelectorAll('.ex-row').length === 9, { timeout: 30000, what: 'the old list' });
+  await click(page, 'Update from the repo');
+  await until(page, () => /4 updates from the repo/.test(document.body.innerText), { timeout: 60000, what: 'the comparison' });
+  const said = await page.evaluate(() => document.querySelector('.figure-changes').innerText);
+  assert.match(said, /New exhibit 1 — New exhibit/);
+  assert.match(said, /New exhibit 2 — New exhibit/);
+  assert.match(said, /Two Apsaras.*New painting and video/);
+  assert.match(said, /Golden Apsara — Hidden from visitors/);
+  await click(page, 'Update', '.dialog-foot button');
+  await until(page, () => /Live: visitors get it/.test(document.body.innerText), { timeout: 60000, what: 'it to go live by itself' });
+  await until(page, () => document.querySelectorAll('.ex-row').length === 11 && !document.querySelector('.banner'), { what: 'eleven rows and a matching tracker' });
+  await page.close();
+
+  const guide = await viewer();
+  const b = await guide.evaluate(() => window.ARViewer.bundle().exhibits.map((e) => ({ id: e.id, title: e.details.en.title, plays: e.media.kind, figure: !!e.model.src })));
+  assert.deepEqual(b.map((e) => e.id.replace('sigiriya-', '')), ['ex04', 'ex05', 'ex06', 'ex07', 'ex08', 'ex09', 'ex13', 'ex41', 'new-cave-scene', 'new-blue-flower']);
+  assert.equal(b[0].title, 'A title corrected in the Studio', 'labels are left alone');
+  assert.deepEqual(b.slice(7).map((e) => [e.title, e.plays, e.figure]), [['The Lion Flag', 'video', true], ['New exhibit 1', 'video', false], ['New exhibit 2', 'video', false]]);
+  await guide.close();
+  await fetch(docs + 'exhibits/sigiriya-ex10', { method: 'DELETE', headers: auth });
 });
 
 test('an admin can make another admin, who can then add people too', async () => {
@@ -196,6 +234,19 @@ test('the floor editor moves the anchor without moving the figure, and locks it'
   await page.close();
 });
 
+test('the floor editor warns when a figure is drawn at the wrong size', async () => {
+  const page = await studio('owner@gmail.com', '#/exhibits');
+  await until(page, () => document.querySelectorAll('.ex-row').length === 10, { timeout: 30000, what: 'the list' });
+  // A sizing mistake like the one that once made giants: twice too tall.
+  await page.evaluate((q) => {
+    const fit = window.ARPlacement.fit;
+    window.ARPlacement.fit = (T, root, height, ...rest) => fit(T, root, height * 2, ...rest);
+    location.hash = '#/floor/' + q;
+  }, QUEEN);
+  await until(page, () => /This figure is drawn 3\.\d+ m tall instead of 1\.73 m/.test(document.body.innerText), { timeout: 60000, what: 'the warning' });
+  await page.close();
+});
+
 test('a release is built and put live, and the guide reads it from the cloud', async () => {
   const page = await studio('owner@gmail.com', '#/publish');
   await until(page, () => /tracker matches/.test(document.body.innerText), { timeout: 30000, what: 'the checks' });
@@ -215,7 +266,7 @@ test('a release is built and put live, and the guide reads it from the cloud', a
     return { source: bundle.source, n: bundle.exhibits.length, anchor: q.model.anchor, offset: q.model.offset };
   });
   assert.equal(b.source, 'cloud');
-  assert.equal(b.n, 9);
+  assert.equal(b.n, 10);
   assert.deepEqual(b.anchor, { x: 0, y: 0.5, z: 0 });
   assert.ok(Math.abs(b.offset.y - TALL / 2) < 0.001);
   await guide.close();
@@ -359,7 +410,17 @@ test('on the phone she stands where the Studio put her, then a photo goes to the
   });
   await until(admin, () => /Visitors can share photos from the AR guide/.test(document.body.innerText), { what: 'photobooth on' });
 
-  const guide = await viewer();
+  // The visitor gallery is hidden in the guide itself (js/config.js, photoWall),
+  // whatever the Studio says - until the config, or ?wall=1, opens it.
+  const hidden = await viewer();
+  assert.equal(await hidden.evaluate(() => window.ARCommunity.feature('photobooth')), false, 'no sharing to the wall');
+  await hidden.close();
+  const closed = await browser.newPage();
+  await closed.goto(site.url + 'photobooth/?emu=1');
+  await until(closed, () => /resting for now/.test(document.body.innerText), { timeout: 20000, what: 'the closed wall' });
+  await closed.close();
+
+  const guide = await viewer('&wall=1');
   await guide.evaluate(() => window.ARViewer.startAR());
   await until(guide, () => { const s = window.ARViewer.inspect(); return s.mode === 'scan' && s.activeIndex === 4 && s.mediaReady; },
     { timeout: 60000, what: 'the queen found' });
@@ -402,7 +463,7 @@ test('on the phone she stands where the Studio put her, then a photo goes to the
 
   const wall = await browser.newPage();
   await wall.setViewport({ width: 1600, height: 900 });
-  await wall.goto(site.url + 'photobooth/?emu=1');
+  await wall.goto(site.url + 'photobooth/?emu=1&wall=1');
   await until(wall, () => document.querySelectorAll('.tile').length === 1 && document.querySelector('.hero-slide'),
     { timeout: 30000, what: 'the photo on the wall' });
   const cap = await wall.evaluate(() => document.querySelector('.tile .plaque').textContent);

@@ -66,9 +66,10 @@ export async function publishNow(what) {
   if (!['owner', 'admin'].includes(data.myRole())) {
     return { skipped: 'role', why: 'An admin puts it live, from Publish.' };
   }
-  const [site, tracker, map, exhibits] = await Promise.all([
+  const [site, tracker, map, all] = await Promise.all([
     data.getSite(), data.getTracker(), data.getMap(), data.listExhibits(),
   ]);
+  const exhibits = data.onShow(all);
   if (!enabled(site)) return { skipped: 'off', why: 'It reaches visitors with the next release (Publish).' };
   const languages = languagesOf(site);
   const incomplete = exhibits.filter((ex) => missing(ex, languages).length);

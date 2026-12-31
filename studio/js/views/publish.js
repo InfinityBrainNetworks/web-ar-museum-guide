@@ -207,7 +207,7 @@ export async function render(ctx) {
 
   // ---- live data
   const stops = [
-    data.watchExhibits((list) => { exhibits = list; drawChecks(); }, (err) => toast(explain(err), 'err')),
+    data.watchExhibits((list) => { exhibits = data.onShow(list); drawChecks(); }, (err) => toast(explain(err), 'err')),
     data.watchReleases((list) => { releases = list; drawHistory(); }, (err) => toast(explain(err), 'err')),
     data.watchLive((doc) => { live = doc; drawHistory(); }, () => {}),
   ];

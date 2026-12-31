@@ -208,13 +208,15 @@ Settings ends with **About**: the product card, the team, and the IBN card
 linking to ibnxr.com. The IBN mark is one `#ibn-mark` symbol in the sprite at
 the bottom of `index.html`, drawn from the same paths as My Smart Store's.
 
-## The deployed gallery — nine Sigiriya paintings
+## The deployed gallery — ten framed paintings
 
-`assets/content/` ships nine exhibits: museum panels 4, 5, 6, 7, 8, 9, 10 and
-13 (the apsaras of Sigiriya, 5th century) and 41 (the lion flag of Lankatilaka
-Vihara, Kandy, 14th century), in that order — which is also their order in
-`targets.mind`. Files are named `exNN-<title>-{target.jpg,video.mp4,en.mp3}`,
-so the folder sorts in target order. All nine also stand a figure on the
+`assets/content/` ships the ten paintings that hang framed on the museum wall:
+panels 4, 5, 6, 7, 8, 9 and 13 (the apsaras of Sigiriya, 5th century), 41 (the
+lion flag of Lankatilaka Vihara, Kandy, 14th century) and two new ones whose
+title and story are still to come, in that order — which is also their order in
+`targets.mind`. Panel 10 has no frame: it sits in `hiddenExhibits`, files and
+all, and in the Studio it is **Hidden from visitors** with a Show button. Files are named `exNN-<title>-{target.jpg,video.mp4,en.mp3}`,
+so the folder sorts in target order. The first eight also stand a figure on the
 floor — a dancing apsara, or the lion — see *The figures* below.
 
 **Where it came from.** The sources live in `Updates/` on the authoring
@@ -234,23 +236,26 @@ machine and are never committed (`.gitignore`): full-size PNG photographs
   and levelled to about −18 LUFS. The other five languages show no Listen
   button until a recording is added, by design.
 
-**The renders did not line up with the photographs.** The animations were made
-from different crops of the paintings than the target photos — 3–11% shifted,
-up to 0.9° rotated, and one was letterboxed inside a white frame. Projected as
-they were, every one would have slid off its painting. So each render was
-registered against its photograph (SIFT features, a RANSAC similarity fit,
-the median over five frames), and both were cut to the piece of painting they
-share: the photograph cropped to it, the video warped onto it. What remains is
-the animation's own sub-1% wobble, and the default **stretch** fit is exact.
-Exhibit 41's render also jumps ~4% in its first and last 0.3 s, so it is
-trimmed to 4.33 s and the loop never shows the jump.
+**Only the painting is the target, never the wooden frame.** The frames all look
+alike, and would make every exhibit look like the next one.
+`tests/e2e/scan.test.mjs` shows each framed painting to the camera from seven
+views and fails if one is missed or taken for another.
 
-**Weight on the wire, about 33 MB in all:**
+**The paintings move, like enchanted portraits.** Their videos were made in
+Google Flow (January 2027) with the painting as both the first and the last
+picture, so they loop without a jump. Flow refuses to animate the bare-breasted
+apsaras whole, even as heritage art, so it was given the upper strip only —
+faces, crowns, flowers — and `tools/living_painting.py` puts that strip back:
+wherever nothing moves the video IS the painting, so it lies exactly on the
+print. Ask Flow for eyes, a smile, a small turn of the head, and say that nothing
+may be redrawn or added; "earrings swing" was enough to make it invent garlands.
 
-| | Each | All nine |
+**Weight on the wire, about 34 MB in all:**
+
+| | Each | All |
 |---|---|---|
 | Target photo — 1024 px long edge, progressive JPEG q84 | 115–205 KB | 1.5 MB |
-| Video — 960 px long edge, H.264 CRF 24, no audio track, faststart | 0.75–1.25 MB | 8.2 MB |
+| Video — 1024 px long edge, 8 s, H.264 CRF 21, no audio track, faststart | 1.0–1.7 MB | 12.2 MB |
 | English narration — MP3 | 110–285 KB | 1.7 MB |
 | 3D figure — `.glb`, nine exhibits from seven files | 1.9–2.3 MB | 14.8 MB |
 | `targets.mind` | | 7.0 MB |
@@ -315,11 +320,12 @@ feet centroid): 2–5° on average — a dancer's own sway — up to 11° for a
 moment in dance 2, feet within 2 cm of the floor throughout. Nothing needed
 correcting.
 
-**Changed a figure in the repo while the gallery runs from Firebase?** The
-Studio's **Exhibits → Figures from the repo** compares every exhibit's figure
-with the repo's by the hash of the file, lists what is new, changed or gone,
+**Changed a painting, a video or a figure in the repo while the gallery runs
+from Firebase?** The Studio's **Exhibits → Update from the repo** compares every
+exhibit with the repo's by the hash of its files, lists what is new, changed,
+hidden or gone,
 and on **Update** brings the files in with the repo's height, anchor and
-animation settings (labels, video, photo and map pins are left alone), then
+animation settings and its tracker (labels and map pins are left alone), then
 publishes. That is how these dancers reach the live gallery.
 
 ## The Studio — making the gallery
@@ -471,6 +477,10 @@ the wall's settings: switched on or off, auto-approve, its title. **Feedback**
 is the inbox. Both update live.
 
 ## The photo wall — `/photobooth/`
+
+**Hidden since January 2027.** `photoWall: false` in `js/config.js` hides the
+link on the landing page, the sharing button after a photo and the wall itself;
+set it to `true` to bring all three back. `?wall=1` opens it for testing.
 
 Approved photos, live: a new one goes straight to the big screen, featured
 ones lead the slideshow, the latest eight sit beside it, and a QR code invites
@@ -806,6 +816,12 @@ a strip of logos along the bottom — and offers it to the phone's share sheet,
 which is what puts it in the camera roll on both platforms. If the share sheet
 is unavailable the picture downloads instead; on Android that lands in
 Downloads, which the gallery picks up.
+
+The shutter always answers: the camera picture gets 2.5 seconds, a logo 2, the
+whole photo 8. A few Android phones keep the AR camera picture to themselves;
+there the visitor is told, and offered **Take it with the room behind**, which
+stands the figure up over the plain camera instead. If the phone closes the AR
+session, a photo that is open stays open.
 
 Nothing is uploaded unless the visitor asks: the picture is composed in the
 page and handed straight to the operating system. With the photobooth switched

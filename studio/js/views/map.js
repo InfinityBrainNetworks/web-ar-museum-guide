@@ -146,7 +146,7 @@ export async function render(ctx) {
   }
 
   const stop = data.watchExhibits((all) => {
-    exhibits = all;
+    exhibits = data.onShow(all);
     if (selected) selected = exhibits.find((e) => e.id === selected.id) || null;
     if (!selected) selected = exhibits.find((e) => !e.mapPin) || null;
     draw();

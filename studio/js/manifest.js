@@ -106,6 +106,8 @@ export function buildManifest({ id, notes, exhibits, site, tracker, map }) {
         offset: ex.media.offset || { x: 0, y: 0, z: 0.001 },
       },
       details: detailsOf(ex, languages),
+      // Ends by itself once a video or a figure is added.
+      comingSoon: !!ex.comingSoon && ex.media.kind === 'image' && !(ex.model && ex.model.url),
       model: modelOf(ex),
       map: plan && ex.mapPin ? { x: ex.mapPin.x, y: ex.mapPin.y } : null,
     })),

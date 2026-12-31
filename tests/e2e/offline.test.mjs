@@ -84,17 +84,17 @@ test('with the server gone, the guide still opens, finds the lion and plays its 
   const page = await fresh(`http://127.0.0.1:${PORT}/?source=bundle`);
   await until(page, () => window.ARViewer && window.ARViewer.ready(), { timeout: 30000, what: 'an offline boot' });
   const cards = await until(page, () => document.querySelectorAll('#exhibitGrid > *').length);
-  assert.equal(cards, 9);
+  assert.equal(cards, 10);
   const images = await until(page, () => {
     const imgs = Array.from(document.querySelectorAll('#exhibitGrid img'));
     return imgs.length && imgs.every((i) => i.complete && i.naturalWidth > 0) && imgs.length;
   }, { timeout: 15000, what: 'every card photo to load from the phone' });
-  assert.equal(images, 9);
+  assert.equal(images, 10);
 
   await page.evaluate(() => window.ARViewer.startAR());
   const s = await until(page, () => {
     const s = window.ARViewer.inspect();
-    return s.mode === 'scan' && s.activeIndex === 8 && s.mediaReady && s;
+    return s.mode === 'scan' && s.activeIndex === 7 && s.mediaReady && s;
   }, { timeout: 60000, what: 'the lion found and his video playing, offline' });
   assert.equal(s.exhibit.length > 0, true);
   const errors = page.logs.filter((l) => /^pageerror/.test(l));

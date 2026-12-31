@@ -132,13 +132,11 @@ window.ARSelfie = (function () {
       var model = gltf.scene || (gltf.scenes && gltf.scenes[0]);
       if (!model) return;
       // Its real height, base on the floor, centred, facing the lens.
-      model.updateMatrixWorld(true);
-      var box = new T.Box3().setFromObject(model);
-      var size = box.getSize(new T.Vector3());
-      var s = (opts.height || 1.6) / (size.y || 1);
+      // Measured and fitted by the floor scene's own code, so she is the same
+      // size in both (js/placement.js).
+      var height = opts.height || 1.6;
+      window.ARPlacement.fit(T, model, height, null, null);
       var holder = new T.Group();
-      model.scale.setScalar(s);
-      model.position.set(-(box.min.x + box.max.x) / 2 * s, -box.min.y * s, -(box.min.z + box.max.z) / 2 * s);
       holder.add(model);
       holder.rotation.y = (opts.yaw || 0) * Math.PI / 180;
       var group = new T.Group();
@@ -151,7 +149,7 @@ window.ARSelfie = (function () {
         mixer = new T.AnimationMixer(model);
         gltf.animations.forEach(function (clip) { mixer.clipAction(clip).play(); });
       }
-      fig = { group: group, model: model, mixer: mixer, rigs: rigsOf(model), size: size.y * s };
+      fig = { group: group, model: model, mixer: mixer, rigs: rigsOf(model), size: height };
       say('ok', 'figure loaded (' + fig.rigs.length + ' head(s) watching the lens)');
     }, undefined, function (err) {
       say('error', 'figure failed to load: ' + (err && err.message ? err.message : err));

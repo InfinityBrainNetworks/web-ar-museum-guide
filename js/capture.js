@@ -194,6 +194,15 @@ window.ARCapture = (function () {
     ctx.drawImage(source, (W - w) / 2, (H - h) / 2, w, h);
   }
 
+  /** Nothing in it at all? Looks at a scatter of pixels, not every one. */
+  function isBlank(pixels) {
+    var step = Math.max(4, Math.floor(pixels.length / 4 / 400) * 4);
+    for (var i = 0; i < pixels.length; i += step) {
+      if (pixels[i] > 4 || pixels[i + 1] > 4 || pixels[i + 2] > 4) return false;
+    }
+    return true;
+  }
+
   // ---------------------------------------------------------------- camera feed
   /**
    * The WebXR passthrough, via the raw camera access feature.
@@ -252,7 +261,7 @@ window.ARCapture = (function () {
     // We bound a framebuffer behind three.js's back; hand it a clean slate.
     if (renderer.resetState) renderer.resetState();
 
-    if (!pixels) return null;
+    if (!pixels || isBlank(pixels)) return null;     // the first frames can come up black
     if (cameraAccess !== true) {
       cameraAccess = true;
       say('ok', 'WebXR camera image available at ' + w + 'x' + h);
@@ -331,12 +340,19 @@ window.ARCapture = (function () {
     return { width: even(w * scale), height: even(h * scale) };
   }
 
-  function shoot(frame) {
+  /** The logo strip, but never at the price of the photo: a logo that has not loaded in 2 s is left out. */
+  function logosSoon() {
+    return Promise.race([
+      Promise.resolve(logos).catch(function () { return null; }),
+      new Promise(function (resolve) { setTimeout(function () { resolve(null); }, 2000); }),
+    ]);
+  }
+
+  function shoot(feed) {
     var size = outputSize();
     var W = size.width, H = size.height;
 
-    var feed = frame ? grabXrCamera(frame) : null;
-    if (!feed) feed = grabVideoCamera();
+    if (!feed && !api.renderer().xr.isPresenting) feed = grabVideoCamera();
     var layer = renderLayer(W, H);
 
     var out = document.createElement('canvas');
@@ -349,7 +365,7 @@ window.ARCapture = (function () {
     if (feed) drawCover(ctx, feed.source, feed.width, feed.height, W, H);
     if (layer) ctx.drawImage(layer, 0, 0, W, H);
 
-    return Promise.resolve(logos)
+    return logosSoon()
       .then(function (slots) { drawLogoStrip(ctx, W, H, slots); })
       .then(function () {
         var photo = api.photo || {};
@@ -368,10 +384,20 @@ window.ARCapture = (function () {
       });
   }
 
-  function settle(frame) {
+  /** Finish the waiting shot. Whatever goes wrong, the button gets its answer. */
+  function settle(feed) {
     var request = pending;
+    if (!request) return;
     pending = null;
-    shoot(frame).then(request.resolve, request.reject);
+    clearTimeout(request.timer);
+    var late = new Promise(function (resolve, reject) {
+      setTimeout(function () { reject(new Error('the picture took too long')); }, 8000);
+    });
+    try {
+      Promise.race([shoot(feed), late]).then(request.resolve, request.reject);
+    } catch (e) {
+      request.reject(e);
+    }
   }
 
   function download(blob, name) {
@@ -421,7 +447,7 @@ window.ARCapture = (function () {
         drawCover(ctx, l.source, l.width, l.height, W, H);
         ctx.restore();
       });
-      return Promise.resolve(logos)
+      return logosSoon()
         .then(function (slots) { drawLogoStrip(ctx, W, H, slots); })
         .then(function () {
           var photo = api.photo || {};
@@ -453,8 +479,14 @@ window.ARCapture = (function () {
         request.resolve = resolve;
         request.reject = reject;
       });
-      request.deadline = performance.now() + 3000;
       pending = request;
+      // The camera picture gets this long to arrive. On a clock of its own, not
+      // counted in frames: if the frames stop, so would the counting.
+      request.timer = setTimeout(function () {
+        if (pending !== request) return;
+        say('warn', 'no camera picture within 2.5s - taking the photo without it');
+        settle(null);
+      }, 2500);
 
       if (!renderer.xr.isPresenting) settle(null);
       return request.promise;
@@ -463,12 +495,13 @@ window.ARCapture = (function () {
     /** Called once per frame by the floor driver, with scene.frame if in XR. */
     tick: function (frame) {
       if (!pending) return;
-      if (frame) { settle(frame); return; }
-      if (performance.now() > pending.deadline) {
-        say('warn', 'no XR frame arrived within 3s - taking the picture without ' +
-                    'the camera feed');
-        settle(null);
-      }
+      if (!frame) return;
+      var feed = null;
+      try { feed = grabXrCamera(frame); }
+      catch (e) { say('warn', 'the camera picture could not be read: ' + e); }
+      // Not every frame carries a camera picture, so keep trying until the
+      // timer in request() - unless this phone has said it never will.
+      if (feed || cameraAccess === false) settle(feed);
     },
 
     /**
@@ -492,7 +525,7 @@ window.ARCapture = (function () {
         return navigator.share({ files: [file] })
           .then(function () { say('ok', 'shared "' + name + '"'); return 'shared'; })
           .catch(function (e) {
-            if (e && e.name === 'AbortError') return 'cancelled';
+            if (e && (e.name === 'AbortError' || e.name === 'InvalidStateError')) return 'cancelled';
             say('warn', 'sharing failed (' + e + ') - downloading instead');
             return download(blob, name);
           });

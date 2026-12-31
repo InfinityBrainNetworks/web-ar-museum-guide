@@ -56,6 +56,9 @@
     return m ? m[1] === '1' : null;
   })();
 
+  // The visitor gallery as a whole (js/config.js, photoWall).
+  var WALL_OPEN = !!(window.AR_CONFIG && window.AR_CONFIG.photoWall) || /[?&]wall=1(?:&|$)/.test(location.search);
+
   function dev(name) {
     if (DEV_FORCED !== null) return Promise.resolve(DEV_FORCED);
     var local = (window.AR_CONFIG && window.AR_CONFIG.dev) || {};
@@ -71,6 +74,7 @@
   }
 
   function feature(name) {
+    if (name === 'photobooth' && !WALL_OPEN) return Promise.resolve(false);
     return site().then(function (s) {
       if (!s) return false;
       if (name === 'photobooth') return !!(s.photobooth && s.photobooth.enabled);

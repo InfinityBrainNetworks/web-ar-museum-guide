@@ -47,6 +47,22 @@
 
       'loading.camera': 'Starting camera…',
       'scan.point': 'Point at the artwork',
+      'floor.still': 'Stand still, point your phone down at the floor and hold steady',
+      'floor.retry': 'Try AR again',
+      'gesture.still': 'Stand still and turn to look. Walking moves the figure.',
+      'size.label': 'Size',
+      'size.smaller': 'Smaller',
+      'size.bigger': 'Bigger',
+      'photo.saved': 'Saved',
+      'photo.savedHint': 'Saved to this phone, in Downloads and your gallery.',
+      'photo.sent': 'Done. You can share it again, or go back to AR.',
+      'photo.saveFailed': 'That did not work. Press and hold the picture to save it.',
+      'photo.failed': 'The photo could not be taken. Please try again.',
+      'photo.noRoom': 'This phone keeps its AR camera picture private, so the room is missing.',
+      'photo.noFigure': 'The figure could not be drawn into this one. Please try again.',
+      'photo.hintShare': 'Send it to a friend, or choose your photos app to keep it.',
+      'photo.hintDownload': 'Saves the picture to this phone. You can also press and hold it.',
+      'photo.mode': 'Take it with the room behind',
       'floor.point': 'Point your phone down at the floor and move it slowly',
 
       'btn.details': 'More details',
@@ -131,7 +147,7 @@
       'details.fallback': 'Shown in {language} — this exhibit has no {wanted} translation yet.',
       'details.readIn': 'Read in',
 
-      'photo.save': 'Save to photos',
+      'photo.save': 'Save or share',
       'photo.back': 'Back to AR',
 
 
@@ -230,6 +246,22 @@
 
       'loading.camera': 'කැමරාව ආරම්භ වෙමින්…',
       'scan.point': 'කලා කෘතිය දෙසට එල්ල කරන්න',
+      'floor.still': 'නිශ්චලව සිට, දුරකථනය බිමට යොමු කර සෙලවීමෙන් තොරව අල්ලා සිටින්න',
+      'floor.retry': 'AR නැවත උත්සාහ කරන්න',
+      'gesture.still': 'එක තැන සිට හැරී බලන්න. ඇවිද්දොත් රුව තැන වෙනස් වේ.',
+      'size.label': 'ප්‍රමාණය',
+      'size.smaller': 'කුඩා කරන්න',
+      'size.bigger': 'විශාල කරන්න',
+      'photo.saved': 'සුරකින ලදී',
+      'photo.savedHint': 'මෙම දුරකථනයේ Downloads හි සුරකින ලදී.',
+      'photo.sent': 'අවසන්. නැවත බෙදාගන්න, නැතහොත් AR වෙත ආපසු යන්න.',
+      'photo.saveFailed': 'එය සිදු නොවීය. සුරැකීමට ඡායාරූපය ඔබාගෙන සිටින්න.',
+      'photo.failed': 'ඡායාරූපය ගත නොහැකි විය. කරුණාකර නැවත උත්සාහ කරන්න.',
+      'photo.noRoom': 'මෙම දුරකථනය AR කැමරා රූපය ලබා නොදෙන නිසා පසුබිම නොපෙනේ.',
+      'photo.noFigure': 'රුව මෙම ඡායාරූපයට එක් කළ නොහැකි විය. නැවත උත්සාහ කරන්න.',
+      'photo.hintShare': 'මිතුරෙකුට යවන්න, නැතහොත් තබා ගැනීමට ඔබේ ඡායාරූප යෙදුම තෝරන්න.',
+      'photo.hintDownload': 'ඡායාරූපය මෙම දුරකථනයේ සුරකියි. එය ඔබාගෙන සිටීමෙන්ද සුරැකිය හැක.',
+      'photo.mode': 'පසුබිම සමඟ ඡායාරූපයක් ගන්න',
       'floor.point': 'දුරකථනය බිම දෙසට යොමු කර සෙමින් චලනය කරන්න',
 
       'btn.details': 'වැඩි විස්තර',
@@ -314,7 +346,7 @@
       'details.fallback': '{language} භාෂාවෙන් පෙන්වයි — මෙම ප්‍රදර්ශනයට තවම {wanted} පරිවර්තනයක් නැත.',
       'details.readIn': 'කියවන්නේ',
 
-      'photo.save': 'ඡායාරූප වෙත සුරකින්න',
+      'photo.save': 'සුරකින්න හෝ බෙදාගන්න',
       'photo.back': 'AR වෙත ආපසු',
 
 
@@ -413,6 +445,22 @@
 
       'loading.camera': 'கேமரா தொடங்குகிறது…',
       'scan.point': 'கலைப்படைப்பை நோக்கிக் காட்டவும்',
+      'floor.still': 'அசையாமல் நின்று, தொலைபேசியைத் தரையை நோக்கிப் பிடித்து நிலையாக வைத்திருங்கள்',
+      'floor.retry': 'AR ஐ மீண்டும் முயற்சிக்கவும்',
+      'gesture.still': 'ஒரே இடத்தில் நின்று திரும்பிப் பாருங்கள். நடந்தால் உருவம் நகரும்.',
+      'size.label': 'அளவு',
+      'size.smaller': 'சிறிதாக்கு',
+      'size.bigger': 'பெரிதாக்கு',
+      'photo.saved': 'சேமிக்கப்பட்டது',
+      'photo.savedHint': 'இந்தத் தொலைபேசியின் Downloads இல் சேமிக்கப்பட்டது.',
+      'photo.sent': 'முடிந்தது. மீண்டும் பகிரலாம் அல்லது AR க்குத் திரும்பலாம்.',
+      'photo.saveFailed': 'அது இயலவில்லை. சேமிக்க படத்தை அழுத்திப் பிடிக்கவும்.',
+      'photo.failed': 'புகைப்படம் எடுக்க முடியவில்லை. மீண்டும் முயற்சிக்கவும்.',
+      'photo.noRoom': 'இந்தத் தொலைபேசி AR கேமரா படத்தைப் பகிராததால் பின்னணி இல்லை.',
+      'photo.noFigure': 'உருவத்தை இந்தப் படத்தில் சேர்க்க முடியவில்லை. மீண்டும் முயற்சிக்கவும்.',
+      'photo.hintShare': 'நண்பருக்கு அனுப்புங்கள், அல்லது வைத்துக்கொள்ள உங்கள் புகைப்படச் செயலியைத் தேர்ந்தெடுங்கள்.',
+      'photo.hintDownload': 'படத்தை இந்தத் தொலைபேசியில் சேமிக்கும். அழுத்திப் பிடித்தும் சேமிக்கலாம்.',
+      'photo.mode': 'பின்னணியுடன் எடுக்கவும்',
       'floor.point': 'உங்கள் தொலைபேசியைத் தரையை நோக்கித் திருப்பி மெதுவாக நகர்த்தவும்',
 
       'btn.details': 'மேலும் விவரங்கள்',
@@ -497,7 +545,7 @@
       'details.fallback': '{language} மொழியில் காட்டப்படுகிறது — இதற்கு இன்னும் {wanted} மொழிபெயர்ப்பு இல்லை.',
       'details.readIn': 'படிக்கும் மொழி',
 
-      'photo.save': 'படங்களில் சேமி',
+      'photo.save': 'சேமி அல்லது பகிர்',
       'photo.back': 'AR க்குத் திரும்பு',
 
 

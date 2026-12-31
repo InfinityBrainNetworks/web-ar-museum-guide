@@ -14,6 +14,8 @@ const $ = (id) => document.getElementById(id);
 const SLIDE_MS = 8000;
 const GRID = 8;
 
+const OPEN = !!(window.AR_CONFIG && window.AR_CONFIG.photoWall) || /[?&]wall=1(?:&|$)/.test(location.search);
+
 let photos = [];
 let slide = 0;
 let seen = new Set();
@@ -128,7 +130,7 @@ async function start() {
   if (site && site.name) $('wallMuseum').textContent = site.name;
   if (pb.title) { $('wallTitle').textContent = pb.title; document.title = pb.title; }
   if (pb.note) $('wallNote').textContent = pb.note;
-  if (site && !pb.enabled) {
+  if (!OPEN || (site && !pb.enabled)) {
     message('The photo wall is resting for now. Come back soon.');
     return;
   }

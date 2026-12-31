@@ -73,7 +73,8 @@
       <span>Begin the tour</span>
       <svg class="btn-trail" viewBox="0 0 24 24" aria-hidden="true"><use href="#i-arrow"></use></svg>
     </a>
-    <a class="btn btn-ghost btn-block" href="./photobooth/">
+    <!-- Shown again by photoWall in js/config.js. -->
+    <a id="ldWall" class="btn btn-ghost btn-block" href="./photobooth/" hidden>
       <svg viewBox="0 0 24 24" aria-hidden="true"><use href="#i-wall"></use></svg>
       <span>Visitor gallery</span>
     </a>
@@ -86,6 +87,7 @@
 </main>
 <script>
   (function () {
+    if (window.AR_CONFIG && window.AR_CONFIG.photoWall) document.getElementById('ldWall').hidden = false;
     var l = document.getElementById('landing');
     var skip = location.search || location.hash;
     try { skip = skip || sessionStorage.getItem('ibn-entered'); } catch (e) {}
@@ -206,7 +208,7 @@
 <a-scene
   id="scene"
   mindar-image="imageTargetSrc: ./assets/content/targets.mind; autoStart: false; uiLoading: no; uiScanning: no; uiError: no"
-  webxr="optionalFeatures: hit-test,dom-overlay,camera-access,light-estimation; overlayElement: #overlay"
+  webxr="optionalFeatures: hit-test,dom-overlay,camera-access,light-estimation,anchors; overlayElement: #overlay"
   color-space="sRGB"
   embedded
   renderer="colorManagement: true; alpha: true"
@@ -252,8 +254,15 @@
         pointer-transparent except in scene 3, when js/app.js adds .on. -->
 <div id="gestureLayer" class="gesture-layer" aria-hidden="true"></div>
 <p id="gestureHint" class="gesture-hint" aria-hidden="true">
-  <span data-i18n="gesture.drag">Drag to move</span><span class="sep">·</span><span data-i18n="gesture.twist">Twist to turn</span><span class="sep">·</span><span data-i18n="gesture.pinch">Pinch to resize</span>
+  <span id="gestureHintMoves"><span data-i18n="gesture.drag">Drag to move</span><span class="sep">·</span><span data-i18n="gesture.twist">Twist to turn</span><span class="sep">·</span><span data-i18n="gesture.pinch">Pinch to resize</span></span>
+  <span id="gestureHintStill" class="hidden" data-i18n="gesture.still">Stand still and turn to look. Walking moves the figure.</span>
 </p>
+<!-- Phones that cannot sense the floor (every iPhone): make the figure look life-size. -->
+<div id="sizeControl" class="size-control hidden" role="group" data-i18n-label="size.label" aria-label="Figure size">
+  <button id="sizeSmaller" type="button" data-i18n-label="size.smaller" aria-label="Smaller"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 12h12" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"/></svg></button>
+  <svg class="size-figure" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="5.5" r="2.6" fill="currentColor"/><path d="M8.2 21v-8.6a3.8 3.8 0 0 1 7.6 0V21" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"/></svg>
+  <button id="sizeBigger" type="button" data-i18n-label="size.bigger" aria-label="Bigger"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 12h12M12 6v12" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"/></svg></button>
+</div>
 <button id="realSizeChip" class="real-size-chip hidden" type="button">
   <span id="realSizeValue">×1.0</span><span data-i18n="gesture.realSize">Real size</span>
 </button>
@@ -276,6 +285,7 @@
 <!-- 4. Scene 2 hint: looking for the floor -->
 <section id="floorScreen" class="overlay overlay-bottom hidden">
   <p class="scan-text" id="floorText" data-i18n="floor.point">Point your phone down at the floor and move it slowly</p>
+  <button id="retryAr" class="native-ar hidden" type="button" data-i18n="floor.retry">Try AR again</button>
   <a id="nativeArBtn" class="native-ar hidden" href="#">View in your space with Google AR</a>
 </section>
 
@@ -332,9 +342,11 @@
     <img id="photoPreview" alt="The picture you just took">
     <p id="photoHint" class="photo-hint"></p>
     <div class="photo-actions">
-      <button id="photoSave" class="btn btn-primary" type="button" data-i18n="photo.save">Save to photos</button>
+      <button id="photoSave" class="btn btn-primary" type="button" data-i18n="photo.save">Save or share</button>
       <button id="photoClose" class="btn btn-ghost" type="button" data-i18n="photo.back">Back to AR</button>
     </div>
+
+    <button id="photoMode" class="btn btn-ghost photo-share hidden" type="button" data-i18n="photo.mode">Take it with the room behind</button>
 
     <!-- The photo wall at /photobooth. Offered only when the museum has
          switched it on, and nothing leaves the phone until the visitor ticks

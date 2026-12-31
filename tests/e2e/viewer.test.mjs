@@ -87,10 +87,10 @@ const near = (actual, expected, tolerance, what) =>
   assert.ok(Math.abs(actual - expected) <= tolerance,
     `${what}: expected ${expected} ± ${tolerance}, got ${actual.toFixed(4)}`);
 
-test('Explore lists all nine paintings from the bundle', async () => {
+test('Explore lists all ten framed paintings from the bundle', async () => {
   const page = await viewer();
   const cards = await until(page, () => document.querySelectorAll('#exhibitGrid .exhibit-card, #exhibitGrid > *').length);
-  assert.equal(cards, 9);
+  assert.equal(cards, 10);
   const source = await page.evaluate(() => window.ARViewer.bundle().source);
   assert.equal(source, 'bundle');
   await page.close();
@@ -119,23 +119,17 @@ test('a first-time visitor can tap through the language screen and scroll Explor
   await page.tap('#langGo');
   await until(page, () => document.getElementById('langScreen').classList.contains('hidden'),
     { what: 'the tap to close the language screen' });
-  // A first visit offers the download next; "Not now" is a tap too.
-  await until(page, () => !document.getElementById('syncScreen').classList.contains('hidden'),
-    { what: 'the download screen' });
-  const way = await until(page, () => ['syncGo', 'syncSkip'].find((id) => {
-    const b = document.getElementById(id);
-    return b && b.offsetParent && !b.disabled && !b.classList.contains('hidden');
-  }), { what: 'a way past the download screen' });
-  await page.tap('#' + way);
-  await until(page, () => document.getElementById('syncScreen').classList.contains('hidden'),
-    { what: 'the tap to close the download screen' });
+  // A first visit offers the download next. It closes itself when done - within
+  // a second, from this machine - so "Not now" is pressed the moment it is there.
   const grid = await until(page, () => {
+    const skip = document.getElementById('syncSkip');
+    if (skip.offsetParent && !skip.classList.contains('hidden')) skip.click();
     const card = document.querySelector('#exhibitGrid > *');
-    if (!card) return null;
+    if (!card || !document.getElementById('syncScreen').classList.contains('hidden')) return null;
     const r = card.getBoundingClientRect();
     const top = document.elementFromPoint(r.x + r.width / 2, r.y + r.height / 2);
-    return card.contains(top) ? 'ok' : 'covered by ' + (top.id || top.className || top.tagName);
-  }, { what: 'an exhibit card' });
+    return card.contains(top) && 'ok';
+  }, { timeout: 15000, what: 'the first exhibit card, uncovered' });
   assert.equal(grid, 'ok');
   await page.close();
 });
@@ -324,17 +318,17 @@ test('the photo carries the three logos along the bottom, on a light plate', asy
 
 // ---- the landing page and the AR close button ----
 
-test('the landing shows on a plain visit with its three links; Begin reveals the guide, and a reload skips it', async () => {
+test('the landing shows on a plain visit, without the visitor gallery; Begin reveals the guide, and a reload skips it', async () => {
   const page = await browser.newPage();
   await page.setBypassServiceWorker(true);
   await page.goto(site.url, { waitUntil: 'domcontentloaded' });
   const links = await page.evaluate(() => ({
     landing: !!document.getElementById('landing'),
     tour: !!document.getElementById('ldTour'),
-    booth: !!document.querySelector('#landing a[href="./photobooth/"]'),
+    booth: document.getElementById('ldWall').getBoundingClientRect().height > 0,
     staff: [...document.querySelectorAll('#landing a')].some((a) => /Staff sign-in/.test(a.textContent) && a.getAttribute('href') === './studio/'),
   }));
-  assert.deepEqual(links, { landing: true, tour: true, booth: true, staff: true });
+  assert.deepEqual(links, { landing: true, tour: true, booth: false, staff: true });
   // The splash plays over the landing for a few seconds on a first visit; tap once the button can be hit.
   await until(page, () => { const b = document.getElementById('ldTour').getBoundingClientRect(); const e = document.elementFromPoint(b.left + b.width / 2, b.top + b.height / 2); return e && e.closest('#ldTour'); }, { timeout: 15000, what: 'the splash to clear the Begin button' });
   await page.tap('#ldTour');
@@ -396,7 +390,7 @@ test('the figure strip swaps the figure in place, and her head can follow the vi
     const strip = document.getElementById('figureStrip');
     return strip && !strip.classList.contains('hidden') && strip.querySelectorAll('.fig-thumb').length;
   }, { what: 'the figure strip' });
-  assert.equal(thumbs, 9, 'every exhibit with a figure');
+  assert.equal(thumbs, 8, 'every exhibit with a figure');
   assert.ok(before.heads.length >= 1, 'the queen has a head that can turn');
 
   // Swap to exhibit 4's pair of apsaras; she stands where the queen stood.

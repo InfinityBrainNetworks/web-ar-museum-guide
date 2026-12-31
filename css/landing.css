@@ -87,6 +87,7 @@
 }
 
 .ld-actions { display: grid; gap: 12px; margin-top: 28px; }
+.ld-actions [hidden] { display: none; }
 
 .ld-foot {
   display: flex; align-items: center; gap: 10px;

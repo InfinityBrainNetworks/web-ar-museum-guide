@@ -758,9 +758,14 @@
       el.overlay.classList.toggle('framing-top', framing && !low);
       el.overlay.classList.toggle('framing-bottom', framing && low);
     }
+    // Without real floor tracking: the size control, and another go at AR.
+    var guessed = onFloor && !!S.engine && !S.engine.worldTracked;
+    toggle($('sizeControl'), guessed && m === MODE.PLACED && !S.detailsOpen);
+    toggle($('retryAr'), guessed && !!S.xrFailed);
+
     // Leaving the floor scene while looking at a photo drops the sheet too,
     // rather than leaving it floating over scene 1. A selfie keeps its own.
-    if (!onFloor && !S.selfie) hide(el.photoSheet);
+    if (!onFloor && !S.selfie && !S.keepPhoto) hide(el.photoSheet);
 
     // Development: the selfie button, top right, while a figure is on the floor.
     var selfieBtn = $('selfieBtn');
@@ -839,12 +844,13 @@
     setStatus(ARI18n.t('status.floor'), 'warn');
     resetFloorSearch();
 
-    var useXr = cfg.floor.useWebXR && S.xrSupported;
+    var useXr = cfg.floor.useWebXR && S.xrSupported && !S.photoMode;
     startEngine(useXr ? xrEngine() : gyroEngine());
   }
 
   function startEngine(engine) {
     S.engine = engine;
+    applyModeUI();
     log.event('floor scene: starting the ' + engine.name + ' engine');
 
     engine.start().then(function () {
@@ -852,7 +858,7 @@
       buildFloorShadow();
       log.ok('floor scene: ' + engine.name + ' engine running, 1 unit = ' +
              (1 / engine.unitsPerMetre).toFixed(4) + 'm');
-      el.floorText.textContent = engine.hint;
+      el.floorText.textContent = ARI18n.t(engine.hint);
       offerNativeAr(engine);
     }).catch(function (err) {
       log.error('floor scene: ' + engine.name + ' engine failed to start: ' +
@@ -864,6 +870,7 @@
         log.warn('floor scene: falling back to the gyro engine');
         engine.stop();
         S.xrSupported = false;
+        S.xrFailed = true;       // offers "Try AR again" (applyModeUI)
         startEngine(gyroEngine());
         return;
       }
@@ -871,6 +878,73 @@
                 (err && err.message ? err.message : ''), true);
       leaveFloorScene();
     });
+  }
+
+  /** After a failed start: once more with the phone's own AR. Called from a tap, which it needs. */
+  function retryAr() {
+    log.event('floor scene: trying AR again');
+    hide(el.errorBanner);
+    var engine = S.engine;
+    removeModel();
+    resetFloorSearch();
+    if (engine) engine.stop();
+    S.xrFailed = false;
+    S.xrSupported = true;
+    S.photoMode = false;
+    setMode(MODE.FLOOR);
+    startEngine(xrEngine());
+  }
+
+  /**
+   * The phone closed the AR session itself: its Back button, a call, another
+   * app. Without it there is no camera behind the figure, so go back to the
+   * painting - but never take away a photo the visitor is looking at.
+   */
+  function sessionLost() {
+    if (!S.engine || !S.engine.worldTracked) return;
+    S.keepPhoto = !!el.photoSheet && !el.photoSheet.classList.contains('hidden');
+    leaveFloorScene();
+  }
+
+  /**
+   * A few Android phones run AR but refuse to share its camera picture, so a
+   * photo would show the figure in a void. For those the figure is stood up
+   * over the plain camera instead (the gyro engine), where a photo has it all.
+   */
+  function usePhotoMode() {
+    log.event('photo: this phone keeps the AR camera picture to itself — using the plain camera');
+    S.photoMode = true;
+    closePhoto();
+    var engine = S.engine;
+    removeModel();
+    resetFloorSearch();
+    if (engine) engine.stop();
+    setMode(MODE.FLOOR);
+    startEngine(gyroEngine());
+  }
+
+  /*
+   * Phone height (gyro engine only). The floor there is assumed to lie a fixed
+   * distance under the phone; held higher or lower than that, a figure looks
+   * too small or too big. Its feet stay where they are on the screen: the spot
+   * slides along the visitor's own line of sight, and only the distance - so
+   * the size it appears - changes.
+   */
+  var HEIGHT_KEY = 'ar-museum-phone-height', HEIGHT_MIN = 0.7, HEIGHT_MAX = 2.1;
+
+  function setPhoneHeight(metres, quiet) {
+    var next = Math.round(clamp(metres, HEIGHT_MIN, HEIGHT_MAX) * 100) / 100;
+    var ratio = next / S.cameraHeight;
+    S.cameraHeight = next;
+    if (S.placedAt && S.engine && !S.engine.worldTracked) {
+      S.placedAt.multiplyScalar(ratio);
+      if (motion.at) motion.at.multiplyScalar(ratio);
+      applyFigureTransform();
+    }
+    if (quiet) return;
+    try { localStorage.setItem(HEIGHT_KEY, String(next)); } catch (e) { /* private window */ }
+    log.info('gyro engine: phone taken to be ' + next.toFixed(2) + 'm above the floor');
+    applyModeUI();
   }
 
   /**
@@ -936,6 +1010,7 @@
     S.floorFound = false;
     S.floorStable = false;
     stability.reset();
+    if (S.engine && S.engine.unpin) { S.engine.unpin(); S.engine.reset(); }
     applyModeUI();
   }
 
@@ -1051,18 +1126,24 @@
   }
 
   /** Real plane detection. Chrome on Android; absent from every iOS browser. */
+  // The scene listener of the latest attempt to open AR. One left behind by an
+  // attempt that failed would close the next session the moment it opened.
+  var xrEnterHandler = null;
+
   function xrEngine() {
     var source = null;
     var session = null;
     var enterHandler = null;
     var startTimer = null;
     var cancelled = false;
+    var lowest = null, hit = null;                        // the floor search
+    var anchor = null, anchorAt = null, pinTurn = 0;      // see pin()
 
     return {
       name: 'webxr',
       unitsPerMetre: 1,
       worldTracked: true,
-      hint: 'Point your phone at the floor and move it slowly',
+      hint: 'floor.point',
 
       start: function () {
         var system = el.scene.systems['mindar-image-system'];
@@ -1080,11 +1161,11 @@
         setCameraClip(XR_NEAR, XR_FAR, 'WebXR works in metres');
 
         cancelled = false;
-        if (enterHandler) el.scene.removeEventListener('enter-vr', enterHandler);
+        if (xrEnterHandler) el.scene.removeEventListener('enter-vr', xrEnterHandler);
         return new Promise(function (resolve, reject) {
           var failed = startTimer = setTimeout(function () {
-            reject(new Error('the immersive-ar session did not start within 8s'));
-          }, 8000);
+            reject(new Error('the immersive-ar session did not start within 25s'));
+          }, 25000);       // long: a first visit has a permission question to read
 
           enterHandler = function () {
             clearTimeout(failed);
@@ -1112,6 +1193,7 @@
             session.addEventListener('end', function () {
               root.classList.remove('in-xr', 'xr-fresh');
               log.info('floor scene: the immersive-ar session ended');
+              if (!cancelled) sessionLost();
             });
             session.requestReferenceSpace('viewer').then(function (viewer) {
               return session.requestHitTestSource({ space: viewer });
@@ -1121,18 +1203,25 @@
               resolve();
             }).catch(reject);
           };
+          xrEnterHandler = enterHandler;
           el.scene.addEventListener('enter-vr', enterHandler, { once: true });
+
+          function refused(e) {
+            clearTimeout(failed);
+            el.scene.removeEventListener('enter-vr', enterHandler);
+            var why = e && e.cause ? ' (' + (e.cause.message || e.cause) + ')' : '';
+            reject(new Error((e && e.message ? e.message : e) + why));
+          }
 
           // A breath for the camera driver to let go; well inside the tap's
           // user-activation window, which enterAR still needs.
           setTimeout(function () {
             if (cancelled) return;
             try {
-              el.scene.enterAR();
-            } catch (e) {
-              clearTimeout(failed);
-              reject(e);
-            }
+              // A refusal comes back at once; without this it was never heard,
+              // and the visitor looked at a dead screen until the timeout.
+              Promise.resolve(el.scene.enterAR()).catch(refused);
+            } catch (e) { refused(e); }
           }, 350);
         });
       },
@@ -1144,27 +1233,76 @@
         var refSpace = el.scene.renderer.xr.getReferenceSpace();
         if (!refSpace) return false;
 
+        // The ray goes on through a table to the floor beneath it, and the
+        // phone reports both. The floor is the LOWEST level surface: of the ones
+        // in this frame, and of any met since the search began, so a shelf or a
+        // bench is never taken for it once the real floor has been seen.
         var results = frame.getHitTestResults(source);
-        if (!results.length) return false;
-
-        var pose = results[0].getPose(refSpace);
-        if (!pose) return false;
-        out.fromArray(pose.transform.matrix);
-
-        // Keep only near-horizontal surfaces well below the camera, so a table
-        // or a windowsill does not get mistaken for the floor.
-        var up = new THREE.Vector3(out.elements[4], out.elements[5], out.elements[6]).normalize();
-        if (up.y < 0.85) return false;
-
         var cam = el.scene.camera;
-        if (cam) {
-          var camPos = new THREE.Vector3().setFromMatrixPosition(cam.matrixWorld);
-          if (camPos.y - out.elements[13] < cfg.floor.minDropMeters) return false;
+        var camY = cam ? new THREE.Vector3().setFromMatrixPosition(cam.matrixWorld).y : null;
+        var best = null, bestY = Infinity;
+        for (var i = 0; i < results.length; i++) {
+          var pose = results[i].getPose(refSpace);
+          if (!pose) continue;
+          var m = pose.transform.matrix;
+          if (m[5] < 0.85) continue;                                  // a wall, or a slope
+          if (camY !== null && camY - m[13] < cfg.floor.minDropMeters) continue;
+          if (m[13] < bestY) { bestY = m[13]; best = i; out.fromArray(m); }
         }
+        if (best === null) return false;
+        if (lowest === null || bestY < lowest) lowest = bestY;
+        if (bestY > lowest + 0.2) return false;
+        hit = results[best];
         return true;
       },
 
+      /** A new search: forget the last one's floor. */
+      reset: function () { lowest = null; hit = null; },
+
+      /*
+       * Pin the spot to the real room. ARCore keeps correcting its map as the
+       * visitor walks, and moves an anchor along with the floor it lies on;
+       * without one the figure slides a little at each correction. The whole
+       * floor scene follows the anchor, so everything on it stays together.
+       */
+      pin: function () {
+        var engine = this;
+        engine.unpin();
+        if (!hit || typeof hit.createAnchor !== 'function') return;
+        var turn = pinTurn;
+        try {
+          hit.createAnchor().then(function (a) {
+            if (turn !== pinTurn || cancelled) { a.delete(); return; }
+            anchor = a;
+            anchorAt = null;
+            log.ok('floor scene: the figure is anchored to the real floor');
+          }, function (e) { log.info('floor scene: no anchor (' + e + ')'); });
+        } catch (e) { log.info('floor scene: no anchor (' + e + ')'); }
+      },
+
+      unpin: function () {
+        pinTurn++;
+        if (anchor) { try { anchor.delete(); } catch (e) { /* already gone */ } }
+        anchor = anchorAt = null;
+        el.floorScene.object3D.position.set(0, 0, 0);
+      },
+
+      follow: function () {
+        var frame = el.scene.frame;
+        if (!anchor || !frame) return;
+        var pose = frame.getPose(anchor.anchorSpace, el.scene.renderer.xr.getReferenceSpace());
+        if (!pose) return;
+        var p = pose.transform.position;
+        if (!anchorAt) { anchorAt = { x: p.x, y: p.y, z: p.z }; return; }
+        var o = el.floorScene.object3D.position;
+        // Eased, so a correction is a drift nobody sees and not a jump.
+        o.x += (p.x - anchorAt.x - o.x) * 0.12;
+        o.y += (p.y - anchorAt.y - o.y) * 0.12;
+        o.z += (p.z - anchorAt.z - o.z) * 0.12;
+      },
+
       stop: function () {
+        this.unpin();
         if (source) { try { source.cancel(); } catch (e) { /* already gone */ } source = null; }
         cancelled = true;
         clearTimeout(startTimer);
@@ -1227,7 +1365,7 @@
       name: 'gyro',
       unitsPerMetre: GYRO_UNITS_PER_METRE,
       worldTracked: false,
-      hint: 'Point your phone down at the floor and hold still',
+      hint: 'floor.still',
 
       start: function () {
         var self = this;
@@ -1381,7 +1519,8 @@
     /** True once the point has stayed inside one small ball for long enough. */
     feed: function (point, unitsPerMetre) {
       var now = performance.now();
-      var tol = cfg.floor.stableToleranceMeters * unitsPerMetre;
+      // The same tremor of the hand moves a far spot further than a near one.
+      var tol = cfg.floor.stableToleranceMeters * Math.max(1, point.length() / unitsPerMetre / 1.6) * unitsPerMetre;
 
       if (!this.anchor) {
         this.anchor = point.clone();
@@ -1426,12 +1565,17 @@
         // by hand, or everything would be glued to the phone.
         if (engine.worldTracked) {
           this.o.matrixAutoUpdate = true;
+          if (S.mode === MODE.PLACED && engine.follow) engine.follow();
           enforceXrClip();
           lightTick();
         } else {
           this.o.matrixAutoUpdate = false;
           if (gyro.active && gyro.hasRef) {
-            this.q.copy(gyro.q).invert().multiply(gyro.ref);
+            // Hand tremor is smoothed away; a real turn passes straight through.
+            var turned = this.held ? this.held.angleTo(gyro.q) : 1;
+            if (!this.held) this.held = gyro.q.clone();
+            this.held.slerp(gyro.q, clamp(0.25 + turned * 20, 0, 1));
+            this.q.copy(this.held).invert().multiply(gyro.ref);
             this.o.matrix.makeRotationFromQuaternion(this.q);
           }
         }
@@ -1599,6 +1743,7 @@
     clearMotionTargets();
     buildFigure();
     applyFigureTransform();
+    if (engine.pin) engine.pin();
     setMode(MODE.PLACED);
     updateFloorShadow();     // after setMode: it only draws in the placed scene
     setStatus(ARI18n.t('status.placed'), 'ok');
@@ -1889,14 +2034,15 @@
 
   /**
    * Stand a different exhibit's figure in this one's place. Its own museum
-   * settings come with it (height, anchor, turn, shadow, animation); the
-   * visitor's arrangement stays - the spot, the turn and the pinch.
+   * settings come with it (height, anchor, turn, shadow, animation); where the
+   * visitor stood the last one and how they turned it stays. A pinch does not:
+   * every figure arrives at its real size.
    */
   function switchFigure(index) {
     var ex = exhibits[index];
     if (!ex || !hasModel(ex) || index === S.activeIndex) return;
     var placed = S.mode === MODE.PLACED && S.placedAt;
-    var keep = placed ? { at: S.placedAt.clone(), yaw: S.faceYaw, k: S.visitorScale } : null;
+    var keep = placed ? { at: S.placedAt.clone(), yaw: S.faceYaw } : null;
     if (placed) {
       var inner = $('modelTransform');
       if (inner && inner.parentNode) inner.parentNode.removeChild(inner);
@@ -1909,7 +2055,8 @@
     if (placed) {
       S.placedAt = keep.at;
       S.faceYaw = keep.yaw;
-      S.visitorScale = keep.k;
+      S.visitorScale = 1;
+      realSizeChip();
       clearMotionTargets();
       buildFigure();
       applyFigureTransform();
@@ -2321,6 +2468,10 @@
     if (!on) { hint.classList.remove('on'); return; }
     if (hintShown) return;
     hintShown = true;
+    // Where the phone cannot track the room, standing still is what matters.
+    var guessed = !!S.engine && !S.engine.worldTracked;
+    toggle($('gestureHintMoves'), !guessed);
+    toggle($('gestureHintStill'), guessed);
     hint.classList.add('on');
     clearTimeout(gestureHint._t);
     gestureHint._t = setTimeout(function () { hint.classList.remove('on'); }, 5200);
@@ -3230,7 +3381,7 @@
   function canShareFiles() {
     try {
       if (!navigator.share || !navigator.canShare) return false;
-      return navigator.canShare({ files: [new File([], 'p.jpg', { type: 'image/jpeg' })] });
+      return navigator.canShare({ files: [new File(['.'], 'p.jpg', { type: 'image/jpeg' })] });
     } catch (e) {
       return false;
     }
@@ -3250,13 +3401,17 @@
       el.shotBtn.classList.remove('busy');
     };
 
+    // The white ring of a drag that is just ending does not belong in the photo.
+    motion.ringOn = 0;
+    if (motion.ring) motion.ring.visible = false;
+
     window.ARCapture.request().then(function (shot) {
       done();
       showPhoto(shot);
     }, function (err) {
       done();
       log.error('photo failed: ' + (err && err.message ? err.message : err));
-      showError('The photo could not be taken. Open the log and send it.', false);
+      showError(ARI18n.t('photo.failed'), false);
     });
   }
 
@@ -3267,15 +3422,12 @@
 
     var notes = [];
     if (!shot.hasFeed) {
-      notes.push('This device would not hand over the camera picture, so there ' +
-                 'is no room behind the figure.');
+      notes.push(ARI18n.t('photo.noRoom'));
     }
-    if (!shot.hasLayer) notes.push('The figure could not be drawn into this one.');
-    if (!notes.length) {
-      notes.push(canShareFiles()
-        ? 'Save opens the share sheet - pick Photos to put it in your gallery.'
-        : 'Save downloads the picture. You can also press and hold it to save it.');
-    }
+    if (!shot.hasLayer) notes.push(ARI18n.t('photo.noFigure'));
+    if (!notes.length) notes.push(ARI18n.t(canShareFiles() ? 'photo.hintShare' : 'photo.hintDownload'));
+    // No room behind her: offer the camera that can show it.
+    toggle($('photoMode'), !shot.hasFeed && !!S.engine && !!S.engine.worldTracked);
     el.photoHint.textContent = notes.join(' ');
     resetShare();
     show(el.photoSheet);
@@ -3290,6 +3442,7 @@
   }
 
   function closePhoto() {
+    S.keepPhoto = false;
     hide(el.photoSheet);
     el.photoSave.disabled = false;
     el.photoSave.textContent = ARI18n.t('photo.save');
@@ -3404,17 +3557,16 @@
       el.photoSave.disabled = false;
       if (how === 'cancelled') return;
       if (how === 'downloaded') {
-        el.photoSave.textContent = 'Saved';
-        el.photoHint.textContent = 'Saved to this device. Android files it under ' +
-                                   'Downloads, which your gallery picks up.';
+        el.photoSave.textContent = ARI18n.t('photo.saved');
+        el.photoHint.textContent = ARI18n.t('photo.savedHint');
         return;
       }
-      closePhoto();
+      // Stays open: many visitors send it to a friend and then keep it too.
+      el.photoHint.textContent = ARI18n.t('photo.sent');
     }, function (err) {
       el.photoSave.disabled = false;
       log.error('saving the photo failed: ' + err);
-      el.photoHint.textContent = 'That could not be saved. Press and hold the ' +
-                                 'picture instead.';
+      el.photoHint.textContent = ARI18n.t('photo.saveFailed');
     });
   }
 
@@ -4753,6 +4905,15 @@
     el.floorScene.setAttribute('floor-driver', '');
     el.floorScene.setAttribute('figure-life', '');
     on($('selfieBtn'), 'click', openSelfie);
+    on($('retryAr'), 'click', retryAr);
+    on($('photoMode'), 'click', usePhotoMode);
+    // Phone higher = floor further = figure smaller.
+    on($('sizeSmaller'), 'click', function () { setPhoneHeight(S.cameraHeight * 1.06); });
+    on($('sizeBigger'), 'click', function () { setPhoneHeight(S.cameraHeight / 1.06); });
+    try {
+      var kept = parseFloat(localStorage.getItem(HEIGHT_KEY));
+      if (kept) setPhoneHeight(kept, true);
+    } catch (e) { /* private window */ }
     resolveDevFeatures();
 
     var whenSceneReady = function (fn) {
@@ -4909,6 +5070,7 @@
         anchor: S.modelAnchor, offset: S.modelOffset, rotation: S.modelRot,
         scale: S.modelScale, visitorScale: S.visitorScale, faceYaw: S.faceYaw,
         placedAt: S.placedAt ? { x: S.placedAt.x / upm, y: S.placedAt.y / upm, z: S.placedAt.z / upm } : null,
+        phoneHeight: S.cameraHeight,
         // The figure still gliding after a finger (see motionTick).
         settling: !!(motion.at || motion.yaw !== null || motion.k !== null),
         ring: motion.ring ? +motion.ring.material.opacity.toFixed(2) : 0,

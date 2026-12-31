@@ -218,7 +218,7 @@ window.AR_CONFIG = {
     maxDistanceMeters: 6,
     // WebXR only: how far below the camera a hit must be to count as floor
     // rather than a table or a windowsill.
-    minDropMeters: 0.7,
+    minDropMeters: 0.8,
 
     // The figure turns to face you when placed.
     faceViewer: true,
@@ -287,6 +287,12 @@ window.AR_CONFIG = {
     missTolerance: -1,
     warmupTolerance: -1,
   },
+
+  // The visitor gallery: the photo wall at /photobooth, its button on the
+  // landing page, and "Share to the museum's photo wall" under a photo. Hidden
+  // for now. true brings all three back, and the Studio's own Photobooth
+  // switch decides again. ?wall=1 on the URL opens it for testing.
+  photoWall: false,
 
   // Development features: showcase tools that are on until an admin switches
   // them off in the Studio (Settings > Development features). With a cloud

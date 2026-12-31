@@ -142,6 +142,49 @@ a-scene, .a-canvas { width: 100% !important; height: 100% !important; }
 }
 .gesture-hint.on { opacity: 1; transform: translate(-50%, 0); }
 .gesture-hint .sep { color: var(--c-text-3); }
+#gestureHintMoves:not(.hidden) { display: flex; gap: 8px; }
+/* A whole sentence, long in Sinhala and Tamil: it wraps, and keeps clear of
+   the size control beside it. */
+#gestureHintStill {
+  width: max-content;
+  max-width: calc(100vw - 172px);
+  white-space: normal;
+  text-align: center;
+  line-height: 1.4;
+}
+.gesture-hint:has(#gestureHintStill:not(.hidden)) { border-radius: 18px; }
+
+/* Smaller / bigger, at the right edge where a thumb rests. */
+.size-control {
+  position: fixed;
+  right: calc(14px + var(--safe-r, 0px));
+  bottom: calc(var(--bar-h, 150px) + 12px);   /* above the action bar, whatever its height */
+  z-index: 23;
+  display: flex;
+  flex-direction: column-reverse;
+  align-items: center;
+  border-radius: 999px;
+  border: 1px solid var(--c-hairline);
+  background: var(--c-glass);
+  backdrop-filter: var(--blur-hud);
+  -webkit-backdrop-filter: var(--blur-hud);
+  color: var(--c-text);
+  font-size: 11.5px;
+  font-weight: 600;
+  pointer-events: auto;
+}
+.size-control.hidden { display: none; }
+.size-control button {
+  width: 48px;
+  height: 48px;
+  padding: 12px;
+  border: 0;
+  background: none;
+  color: inherit;
+  cursor: pointer;
+}
+.size-control .size-figure { color: var(--c-text-2); }
+.size-control svg { width: 24px; height: 24px; display: block; }
 
 .real-size-chip {
   position: fixed;
@@ -925,8 +968,8 @@ a-scene, .a-canvas { width: 100% !important; height: 100% !important; }
   display: block;
   align-self: center;
   max-width: 100%;
-  max-height: 58vh;
-  max-height: 58dvh;
+  max-height: min(58vh, calc(100vh - 290px));
+  max-height: min(58dvh, calc(100dvh - 290px));   /* short phones: room for three-line buttons */
   object-fit: contain;
   border-radius: var(--r-card);
   border: 1px solid var(--c-hairline);

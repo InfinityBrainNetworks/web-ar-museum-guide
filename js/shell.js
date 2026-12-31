@@ -298,11 +298,13 @@
     }
 
     // One badge, saying the most interesting thing this exhibit can do.
-    var badge = document.createElement('span');
-    badge.className = 'exhibit-badge';
-    badge.appendChild(icon(hasModel(ex) ? 'i-ar'
-      : (ex.media.kind === 'image' ? 'i-image' : 'i-video')));
-    thumb.appendChild(badge);
+    if (!ex.comingSoon) {
+      var badge = document.createElement('span');
+      badge.className = 'exhibit-badge';
+      badge.appendChild(icon(hasModel(ex) ? 'i-ar'
+        : (ex.media.kind === 'image' ? 'i-image' : 'i-video')));
+      thumb.appendChild(badge);
+    }
     // Already found with the camera: a small seal, the gallery's own
     // passport stamp.
     if (isFound(ex)) {
@@ -445,11 +447,13 @@
     var viewer = V();
     var canAr = viewer.ready() && !viewer.empty() && !viewer.broken();
     el.exhibitAr.disabled = !canAr;
+    toggle(el.exhibitAr, !ex.comingSoon);
   }
 
   function renderFacts(ex) {
     var host = el.exhibitFacts;
     host.textContent = '';
+    if (ex.comingSoon) return;
 
     var still = ex.media.kind === 'image';
     addFact(host, still ? 'i-image' : 'i-video',

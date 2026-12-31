@@ -664,6 +664,16 @@ export class Stage {
     return new THREE.Box3().setFromObject(this.holder, true);
   }
 
+  /** How tall it is really drawn, in metres along its own height, whatever its tilt. */
+  drawnHeight() {
+    const q = this.pivot.quaternion.clone();
+    this.pivot.quaternion.identity();
+    const box = this.posedBox();
+    this.pivot.quaternion.copy(q);
+    this.scene.updateMatrixWorld(true);
+    return box.max.y - box.min.y;
+  }
+
   /** Lift or lower it so its lowest point, as posed right now, touches the floor. */
   dropToFloor() {
     const box = this.posedBox();

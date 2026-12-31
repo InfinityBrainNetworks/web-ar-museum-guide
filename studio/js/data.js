@@ -73,6 +73,9 @@ export function watchExhibits(callback, onError) {
     onError);
 }
 
+/** The exhibits visitors get: all but those hidden for now (hidden: true). */
+export function onShow(exhibits) { return exhibits.filter((ex) => !ex.hidden); }
+
 /** Every exhibit, once, in target order. */
 export async function listExhibits() {
   const snap = await F.getDocs(F.query(F.collection(db, 'exhibits'), F.orderBy('order')));
