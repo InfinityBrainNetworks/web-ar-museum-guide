@@ -277,11 +277,27 @@ window.AR_CONFIG = {
     ],
   },
 
-  // MindAR tuning. -1 keeps the library default.
+  // How the moving painting follows the wall.
+  //   sync         show the camera picture the painting was found in, so the two
+  //                never slide apart. false = the live camera, as MindAR does it
+  //   stillWithin  corners that move less than this (share of the picture's
+  //                width) only tremble, and are steadied...
+  //   stillFollow  ...to this share of each step
+  //   movingFrom   from here the painting follows at once
+  //   holdMs       keep the last good picture this long when one is missed
+  //   slowestMs    a phone slower than this per picture shows the live camera
+  //
+  // MindAR's own tuning. -1 keeps the library default.
   //   filterMinCF  lower  = smoother, laggier   (default 0.001)
   //   filterBeta   higher = snappier, jitterier (default 1000)
   //   missTolerance frames before the target counts as lost (default 5)
   tracking: {
+    sync: true,
+    stillWithin: 0.0006,
+    stillFollow: 0.2,
+    movingFrom: 0.003,
+    holdMs: 400,
+    slowestMs: 160,
     filterMinCF: -1,
     filterBeta: -1,
     missTolerance: -1,

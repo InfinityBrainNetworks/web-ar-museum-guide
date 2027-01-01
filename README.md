@@ -241,6 +241,16 @@ alike, and would make every exhibit look like the next one.
 `tests/e2e/scan.test.mjs` shows each framed painting to the camera from seven
 views and fails if one is missed or taken for another.
 
+**The screen shows the picture the painting was found in.** MindAR needs a moment to find the painting in a camera picture, so a video drawn
+over the live camera trails behind whenever the phone moves. While a painting is
+tracked, the guide therefore shows the very picture it was found in (`#trackedFeed`,
+a canvas over the `<video>`), and steadies the pose itself. A phone that manages
+fewer than about six pictures a second gets the live camera instead. Settings:
+`tracking` in `js/config.js`; `sync: false` switches it off.
+
+`tests/e2e/sync.test.mjs` films a swinging painting whose pictures are numbered, and
+measures how many pixels the projected one is off.
+
 **The paintings move, like enchanted portraits.** Their videos were made in
 Google Flow (January 2027) with the painting as both the first and the last
 picture, so they loop without a jump. Flow refuses to animate the bare-breasted

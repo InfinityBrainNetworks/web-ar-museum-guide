@@ -605,6 +605,128 @@
     if (fitBtn) fitBtn.textContent = S.fit;
   }
 
+  // ---------------------------------------------------------------- the picture the tracker saw
+  /*
+   * MindAR needs time to find the painting in a camera picture, and by then the
+   * live <video> shows a later one: the moving painting trails behind its frame
+   * whenever the phone moves. So while a painting is tracked, the screen shows
+   * the very picture the pose was measured in, on a canvas over the <video>.
+   * Both reach the screen in the same repaint, so they cannot drift apart.
+   *
+   * MindAR's own smoothing trails as well, whatever its settings, so the pose
+   * is taken before it and steadied here: fully when it only trembles, not at
+   * all once the painting really moves.
+   */
+  var feed = { canvas: null, ctx: null, controller: null, index: -1, at: 0, every: 0, tooSlow: false, shown: null };
+
+  function hideTrackedFeed() {
+    if (feed.canvas) feed.canvas.classList.add('hidden');
+    feed.index = -1;
+    feed.at = 0;
+    feed.shown = null;
+  }
+
+  /** How far the painting's corners are apart in two poses, as a share of the picture's width. */
+  function poseGap(a, b, size, controller) {
+    var f = controller.projectionTransform[0][0], most = 0;
+    for (var i = 0; i < 4; i++) {
+      var x = i % 2 ? size[0] : 0, y = i > 1 ? size[1] : 0, p = [a, b].map(function (m) {
+        var z = -(m[2] * x + m[6] * y + m[14]);
+        return { x: (m[0] * x + m[4] * y + m[12]) * f / z, y: (m[1] * x + m[5] * y + m[13]) * f / z };
+      });
+      most = Math.max(most, Math.hypot(p[0].x - p[1].x, p[0].y - p[1].y));
+    }
+    return most / controller.inputWidth;
+  }
+
+  function steadyPose(raw, size, controller) {
+    var from = feed.shown, t = cfg.tracking;
+    if (from) {
+      var k = (poseGap(raw, from, size, controller) - t.stillWithin) / (t.movingFrom - t.stillWithin);
+      k = t.stillFollow + (1 - t.stillFollow) * Math.max(0, Math.min(1, k));
+      raw = raw.map(function (v, i) { return from[i] + (v - from[i]) * k; });
+    }
+    feed.shown = raw;
+    return raw;
+  }
+
+  /** Put the picture the tracker just measured on screen, exactly over the <video>. */
+  function showTrackedFeed(system, picture) {
+    if (!feed.canvas) {
+      feed.canvas = document.createElement('canvas');
+      feed.canvas.id = 'trackedFeed';
+      feed.canvas.setAttribute('aria-hidden', 'true');
+      feed.ctx = feed.canvas.getContext('2d', { alpha: false });
+    }
+    var c = feed.canvas, v = system.video;
+    if (c.previousSibling !== v) v.parentNode.insertBefore(c, v.nextSibling);
+    if (c.width !== picture.width || c.height !== picture.height) { c.width = picture.width; c.height = picture.height; }
+    ['position', 'top', 'left', 'width', 'height', 'zIndex'].forEach(function (k) {
+      if (c.style[k] !== v.style[k]) c.style[k] = v.style[k];
+    });
+    feed.ctx.drawImage(picture, 0, 0);
+    c.classList.remove('hidden');
+  }
+
+  /** Called on every arReady: each start of MindAR builds a new controller. */
+  function syncFeedToTracker(system) {
+    var controller = system && system.controller;
+    hideTrackedFeed();
+    if (!cfg.tracking.sync || !controller || feed.controller === controller) return;
+    var loader = controller.inputLoader, picture = loader && loader.context && loader.context.canvas;
+    if (!picture || !controller.trackingStates || !controller.getWorldMatrix || !controller.onUpdate) {
+      log.warn('this MindAR does not expose its camera picture; the painting follows the live feed');
+      return;
+    }
+    feed.controller = controller;
+    feed.every = 0;
+    feed.tooSlow = false;
+    var original = controller.onUpdate;
+
+    controller.onUpdate = function (data) {
+      // A phone held so that MindAR turns the picture, or one in the middle of
+      // being switched off, keeps the library's own way.
+      var turned = system.video.width === controller.inputHeight && system.video.height === controller.inputWidth;
+      if (data.type !== 'updateMatrix' || turned || S.mode !== MODE.SCAN || !controller.processingVideo) {
+        return original.call(controller, data);
+      }
+      if (!data.worldMatrix) {
+        if (feed.index === data.targetIndex) hideTrackedFeed();
+        return original.call(controller, data);
+      }
+
+      var now = performance.now(), i = data.targetIndex, state = controller.trackingStates[i];
+      if (feed.index !== i) { hideTrackedFeed(); feed.index = i; }
+
+      if (!state.isTracking) {
+        // Missed in this picture: keep the last pair that matched for a moment,
+        // then let go of both rather than leave the painting hanging in the air.
+        if (now - feed.at <= cfg.tracking.holdMs) return;
+        hideTrackedFeed();
+        return original.call(controller, { type: data.type, targetIndex: i, worldMatrix: null });
+      }
+
+      if (feed.at) {
+        feed.every = feed.every ? feed.every + (now - feed.at - feed.every) * 0.1 : now - feed.at;
+        // Too slow a phone would turn the camera into a slide show: live feed then.
+        var slow = feed.every > cfg.tracking.slowestMs * (feed.tooSlow ? 0.7 : 1);
+        if (slow !== feed.tooSlow) {
+          feed.tooSlow = slow;
+          log.info('tracking ' + (1000 / feed.every).toFixed(0) + ' pictures a second — ' +
+                   (slow ? 'showing the live camera' : 'showing the tracked picture'));
+        }
+      }
+      feed.at = now;
+
+      var pose = steadyPose(controller.getWorldMatrix(state.currentModelViewTransform, i),
+                            controller.markerDimensions[i], controller);
+      if (feed.tooSlow) { if (feed.canvas) feed.canvas.classList.add('hidden'); }
+      else showTrackedFeed(system, picture);
+      return original.call(controller, { type: data.type, targetIndex: i, worldMatrix: pose.slice() });
+    };
+    log.info('the painting is drawn over the picture it was tracked in');
+  }
+
   // ---------------------------------------------------------------- media playback
   /** Called from the Start tap, which is the gesture iOS needs to allow playback. */
   function primeVideo() {
@@ -823,6 +945,7 @@
     if (S.mode === next) return;
     log.event('scene: ' + S.mode + ' -> ' + next);
     S.mode = next;
+    if (next !== MODE.SCAN) hideTrackedFeed();
     applyModeUI();
     var btn = el.logTools && el.logTools.querySelector('[data-tool="mode"]');
     if (btn) btn.textContent = next;
@@ -4676,6 +4799,7 @@
                  ' fps=' + (settings.frameRate || '?') +
                  ' label="' + (track ? track.label : '?') + '"');
       }
+      syncFeedToTracker(sys);
       setupVideoPlanes();
     });
 
