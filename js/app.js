@@ -913,6 +913,8 @@
       el.adjustToggle.classList.remove('on');
     }
 
+    watchScanning();
+
     var anyButton = (m === MODE.SCAN && S.mediaReady) ||
                     (m === MODE.FLOOR) || (m === MODE.PLACED);
     // The Adjust sheet and the details sheet both cover the bottom of the
@@ -2118,6 +2120,72 @@
   function exhibitTitle(ex) {
     var picked = ex && detailsOf(ex);
     return (picked && picked.detail && picked.detail.title) || (ex && ex.name) || '';
+  }
+
+  // ---------------------------------------------------------------- nothing found for a while
+  /*
+   * The safety net for a painting the camera cannot find: glare, a dark room, a
+   * crowd. After cfg.scanHelpAfter seconds of looking in vain, the viewfinder
+   * shows the paintings that have a figure, and a tap opens AR with that one.
+   * The camera goes on looking all the while; finding a painting ends the offer.
+   */
+  var scanHelp = { timer: 0, open: false };
+
+  /** Called from applyModeUI, so on every change of what the camera is doing. */
+  function watchScanning() {
+    if (S.targetFound) scanHelp.open = false;
+    var looking = S.mode === MODE.SCAN && S.started && S.arReady && !S.targetFound && !S.detailsOpen &&
+                  cfg.scanHelpAfter > 0 && figureChoices().length > 0;
+    if (!looking) {
+      clearTimeout(scanHelp.timer);
+      scanHelp.timer = 0;
+    } else if (!scanHelp.open && !scanHelp.timer) {
+      scanHelp.timer = setTimeout(function () {
+        scanHelp.timer = 0;
+        scanHelp.open = true;
+        log.event('no painting found for ' + cfg.scanHelpAfter + 's — offering AR without one');
+        applyModeUI();
+      }, cfg.scanHelpAfter * 1000);
+    }
+    if (looking && scanHelp.open) renderScanHelp();
+    toggle($('scanHelp'), looking && scanHelp.open);
+  }
+
+  function renderScanHelp() {
+    var list = $('scanHelpList');
+    var choices = figureChoices();
+    if (!list || list.childNodes.length === choices.length) return;
+    list.textContent = '';
+    choices.forEach(function (i) {
+      var ex = exhibits[i];
+      var b = document.createElement('button');
+      b.type = 'button';
+      b.className = 'scan-pick';
+      b.dataset.index = String(i);
+      b.innerHTML = '<svg viewBox="0 0 24 24" aria-hidden="true"><use href="#i-ar"></use></svg>';
+      b.setAttribute('aria-label', exhibitTitle(ex));
+      var src = ex.image && (ex.image.thumb || ex.image.src);
+      if (src) {
+        var img = document.createElement('img');
+        img.alt = '';
+        img.src = src;
+        b.insertBefore(img, b.firstChild);
+      }
+      b.addEventListener('click', function () { openWithoutScan(i); });
+      list.appendChild(b);
+    });
+  }
+
+  /** AR for a painting the visitor pointed out. The tap is what WebXR needs. */
+  function openWithoutScan(index) {
+    var ex = exhibits[index];
+    if (!ex || S.mode !== MODE.SCAN || S.targetFound) return;
+    log.event('"' + ex.name + '" chosen by hand — opening AR');
+    if (S.activeIndex !== index) {
+      S.activeIndex = index;
+      adoptExhibit(ex);
+    }
+    enterFloorScene();
   }
 
   function renderFigureStrip() {
@@ -3326,6 +3394,7 @@
     S.arReady = false;
     S.targetFound = false;
     S.mediaReady = false;
+    scanHelp.open = false;
     // S.activeIndex and S.loadedVideo are deliberately LEFT ALONE. The <video>
     // element still holds the right file and, on iOS, the playback grant that
     // came with the first tap — throwing either away would make the second

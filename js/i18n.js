@@ -47,6 +47,7 @@
 
       'loading.camera': 'Starting camera…',
       'scan.point': 'Point at the artwork',
+      'scan.help': 'Not finding it? Tap your painting to see it in 3D',
       'floor.still': 'Stand still, point your phone down at the floor and hold steady',
       'floor.retry': 'Try AR again',
       'gesture.still': 'Stand still and turn to look. Walking moves the figure.',
@@ -246,6 +247,7 @@
 
       'loading.camera': 'කැමරාව ආරම්භ වෙමින්…',
       'scan.point': 'කලා කෘතිය දෙසට එල්ල කරන්න',
+      'scan.help': 'හමු නොවේද? 3D ලෙස බැලීමට ඔබේ සිතුවම තට්ටු කරන්න',
       'floor.still': 'නිශ්චලව සිට, දුරකථනය බිමට යොමු කර සෙලවීමෙන් තොරව අල්ලා සිටින්න',
       'floor.retry': 'AR නැවත උත්සාහ කරන්න',
       'gesture.still': 'එක තැන සිට හැරී බලන්න. ඇවිද්දොත් රුව තැන වෙනස් වේ.',
@@ -445,6 +447,7 @@
 
       'loading.camera': 'கேமரா தொடங்குகிறது…',
       'scan.point': 'கலைப்படைப்பை நோக்கிக் காட்டவும்',
+      'scan.help': 'கண்டறியவில்லையா? 3D இல் பார்க்க உங்கள் ஓவியத்தைத் தட்டவும்',
       'floor.still': 'அசையாமல் நின்று, தொலைபேசியைத் தரையை நோக்கிப் பிடித்து நிலையாக வைத்திருங்கள்',
       'floor.retry': 'AR ஐ மீண்டும் முயற்சிக்கவும்',
       'gesture.still': 'ஒரே இடத்தில் நின்று திரும்பிப் பாருங்கள். நடந்தால் உருவம் நகரும்.',

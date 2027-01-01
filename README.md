@@ -16,6 +16,9 @@ an artwork to make it answer.
    media plays mapped exactly onto it: a video, or a still such as an archival
    photograph. Once it is up, **More details** appears, and **View in 3D** too
    if that exhibit has a 3D object.
+   Nothing found for ten seconds (`scanHelpAfter` in `js/config.js`)? The
+   viewfinder offers the paintings that have a figure, and a tap opens the
+   floor scene with that one, while the camera goes on looking.
 4. **Details** — the same label, this time as a sheet that slides up over the
    artwork rather than replacing it, so the piece stays visible while you read.
 5. **Floor** — image tracking and the video stop. Point the phone at the floor;

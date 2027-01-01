@@ -96,6 +96,7 @@ a-scene, .a-canvas { width: 100% !important; height: 100% !important; }
 #overlay > .exit-ar,
 #overlay > .real-size-chip,
 #overlay > .figure-strip,
+#overlay > .scan-help,
 #overlay > .selfie-btn,
 #overlay > .selfie-screen,
 #overlay > .adjust-panel { pointer-events: auto; }
@@ -407,6 +408,80 @@ a-scene, .a-canvas { width: 100% !important; height: 100% !important; }
   backdrop-filter: var(--blur-hud);
   -webkit-backdrop-filter: var(--blur-hud);
 }
+
+/* Nothing found for a while: the paintings that have a figure, one tap from AR.
+   The viewfinder moves up, because the camera goes on looking. */
+.scan-help {
+  position: fixed;
+  left: 0;
+  right: 0;
+  bottom: calc(var(--bar-h, 0px) + 14px + var(--safe-b));
+  z-index: 24;
+  animation: scan-help-in 0.35s ease-out;
+}
+@keyframes scan-help-in { from { opacity: 0; transform: translateY(16px); } }
+.scan-help p {
+  margin: 0 auto 10px;
+  width: fit-content;
+  max-width: min(340px, calc(100vw - 32px));
+  padding: 9px 16px;
+  border-radius: 18px;
+  border: 1px solid var(--c-hairline);
+  background: var(--c-glass);
+  backdrop-filter: var(--blur-hud);
+  -webkit-backdrop-filter: var(--blur-hud);
+  font-size: 14px;
+  font-weight: 500;
+  line-height: 1.35;
+  text-align: center;
+}
+.scan-help-list {
+  display: flex;
+  gap: 10px;
+  overflow-x: auto;
+  padding: 2px calc(16px + var(--safe-r)) 4px calc(16px + var(--safe-l));
+  scrollbar-width: none;
+  -webkit-overflow-scrolling: touch;
+}
+.scan-help-list::-webkit-scrollbar { display: none; }
+.scan-pick {
+  appearance: none;
+  -webkit-appearance: none;
+  position: relative;
+  flex: none;
+  width: 92px;
+  height: 92px;
+  padding: 0;
+  border-radius: 14px;
+  border: 2px solid rgba(245, 237, 229, 0.55);
+  overflow: hidden;
+  background: var(--c-glass);
+  box-shadow: 0 6px 16px rgba(0, 0, 0, 0.45);
+}
+.scan-pick img { width: 100%; height: 100%; object-fit: cover; display: block; }
+.scan-pick svg {
+  position: absolute;
+  right: 5px;
+  bottom: 5px;
+  width: 26px;
+  height: 26px;
+  padding: 5px;
+  border-radius: 50%;
+  color: #fff;
+  background: rgba(20, 16, 13, 0.72);
+}
+.scan-pick:active { transform: scale(0.95); }
+/* A short screen that also carries the last painting's buttons has no room for both. */
+@media (max-height: 700px) {
+  #overlay:has(> .scan-help:not(.hidden)):has(> .action-bar:not(.hidden)) > #scanScreen { display: none; }
+}
+/* Never a whole number of pictures across: the cut one says there are more. */
+@media (max-width: 340px) { .scan-pick { width: 82px; height: 82px; } }
+#overlay:has(> .scan-help:not(.hidden)) > #scanScreen {
+  padding-bottom: calc(var(--bar-h, 0px) + 150px);
+  gap: 12px;
+}
+#overlay:has(> .scan-help:not(.hidden)) .scan-frame { width: min(62vw, 260px, 30vh); }
 
 /* ---------------------------------------------------------------- status chip */
 .status-chip {

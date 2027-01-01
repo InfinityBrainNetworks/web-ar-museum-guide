@@ -304,6 +304,10 @@ window.AR_CONFIG = {
     warmupTolerance: -1,
   },
 
+  // Seconds of scanning without finding a painting before the viewfinder offers
+  // AR anyway: the visitor taps the painting they stand at. 0 = never.
+  scanHelpAfter: 10,
+
   // The visitor gallery: the photo wall at /photobooth, its button on the
   // landing page, and "Share to the museum's photo wall" under a photo. Hidden
   // for now. true brings all three back, and the Studio's own Photobooth

@@ -282,6 +282,13 @@
   <p class="scan-text" data-i18n="scan.point">Point at the artwork</p>
 </section>
 
+<!-- 3b. The safety net: no painting found for a while (config scanHelpAfter).
+      The visitor shows which one they stand at, and its figure opens in AR. -->
+<section id="scanHelp" class="scan-help hidden" aria-live="polite">
+  <p data-i18n="scan.help">Not finding it? Tap your painting to see it in 3D</p>
+  <div id="scanHelpList" class="scan-help-list"></div>
+</section>
+
 <!-- 4. Scene 2 hint: looking for the floor -->
 <section id="floorScreen" class="overlay overlay-bottom hidden">
   <p class="scan-text" id="floorText" data-i18n="floor.point">Point your phone down at the floor and move it slowly</p>
